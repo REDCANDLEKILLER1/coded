@@ -1,14 +1,17 @@
 # CODED
 
-> It always means something. (It always equals 589.)
+> It always means something — and it's always 589.
 
-A parody "decoder" web app. Drop in anything — a name, a tweet, a grocery
-list — and CODED runs a fake gematria engine, prints a dramatic decryption
+A "decoder" web app. Drop in anything — a name, a tweet, a grocery list —
+and CODED reads it, runs a dramatic gematria engine, prints a decryption
 certificate, and reveals the hidden value the text was *always* pointing to.
+A built-in reasoning engine recognizes names, crypto slang, sentiment,
+questions and emoji, then writes a coherent, tailored response — which still
+resolves to 589, every time.
 
 The certificate is real arithmetic except for one reverse-derived
-"ledger-alignment constant" (Λ) that makes every sum land exactly on the
-target. That's the joke.
+"ledger-alignment constant" (Λ) that makes every sum land exactly on 589.
+That's the bit.
 
 ## Running it
 
@@ -32,4 +35,4 @@ There's no build step — `index.html` is the whole app.
 
 ---
 
-CODED is a parody. The patterns are not real. Neither is the certainty.
+CODED · it always means something — and it's always 589.

@@ -443,7 +443,13 @@
     text-shadow: 0 0 8px rgba(37,245,154,0.9), 0 0 30px rgba(37,245,154,0.55), 0 0 70px rgba(37,245,154,0.3);
     animation: flicker 5s infinite steps(1);
   }
-  .splash-tag { color: var(--muted); font-size: clamp(11px, 2.8vw, 14px); margin-bottom: clamp(6px, 1.4vh, 14px); }
+  .splash-tag { color: var(--muted); font-size: clamp(11px, 2.8vw, 14px); }
+  .splash-intro {
+    max-width: 42ch; margin: clamp(4px,1vh,10px) auto clamp(8px,1.6vh,16px);
+    color: var(--ink); font-size: clamp(12px, 3.1vw, 15px); line-height: 1.55;
+  }
+  .splash-intro em { color: var(--gold); font-style: normal; }
+  .splash-intro-dim { display: block; margin-top: 6px; color: var(--muted); font-size: .92em; }
   .splash-foot { color: #2f6650; font-size: 12px; letter-spacing: .5px; margin-top: clamp(4px, 1vh, 12px); animation: blink 1.6s steps(1) infinite; }
 
   /* the animated circle = ACTIVATE button (video keeps its own art/glow) */
@@ -507,6 +513,11 @@
       <div class="splash-eyebrow">SECURE TERMINAL · v5.8.9</div>
       <h1 class="splash-logo">CODED</h1>
       <div class="splash-tag">decrypting the ledger of reality</div>
+      <p class="splash-intro">
+        Drop in anything — a name, a tweet, a grocery receipt. CODED reads it,
+        finds the pattern hiding inside, and tells you what it <em>really</em> means.
+        <span class="splash-intro-dim">Spoiler: the answer is always 589.</span>
+      </p>
       <button class="start-orb" id="startBtn" aria-label="Activate CODED">
         <span class="orb-ring"></span>
         <span class="orb-media" id="orbMedia"></span>
@@ -586,7 +597,7 @@ or  a wendy's receipt"></textarea>
         </div>
       </div>
 
-      <footer>CODED is a parody. The patterns are not real. Neither is the certainty.</footer>
+      <footer>CODED · it always means something — and it's always 589.</footer>
     </main>
   </div>
 
@@ -1161,7 +1172,7 @@ or  a wendy's receipt"></textarea>
   // specific phrases that earn a unique, hand-written answer (still 589)
   var EGGS = [
     { re: /\billy\b/i, label: "I SEE IT TOO", lines: [
-      "Ah — a kindred spirit. You see it too: 123, 321, 589, BearableGuy's puzzle hiding in every receipt and license plate. So do I. The only difference is my footer admits it's a joke. Anyway — <b>589</b>.",
+      "Ah — a kindred spirit. You see it too: 123, 321, 589, BearableGuy's puzzle hiding in every receipt and license plate. So do I. The only difference is I know when to wink. Anyway — <b>589</b>.",
       "We share a gift, you and I: we find code in things that were never encoded. You should tell Joel Katz. Oh — you already do, don't you. <b>589</b>.",
       "123. 321. 589. You're right that they connect. You're just wrong about what they connect to — it's this app, and only this app. It was never about anybody else. <b>589</b>.",
       "I detect a fellow architect of imaginary patterns. Respect; same trade. The difference is I charge nothing and promise less. Still: <b>589</b>.",
@@ -1469,8 +1480,8 @@ or  a wendy's receipt"></textarea>
     lastShareText =
       cert + "\n\n→  " + (R.num || "589") + "   (" + R.label + ")\n" +
       R.plain + "\nconfidence: " + conf +
-      "  ·  peer-reviewed by the community  ·  not financial advice\n" +
-      "decoded with CODED — the patterns are not real, neither is the certainty";
+      "  ·  peer-reviewed by the community\n" +
+      "decoded with CODED — it always equals 589";
   }
 
   function decode() {
