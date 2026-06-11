@@ -909,6 +909,9 @@ or  a wendy's receipt"></textarea>
     { re: /\bchangpeng\b|\bbinance\b|\bcz\b/i, name: "CZ", note: "ran the biggest exchange, for a while" },
     { re: /\bhoskinson\b|\bcardano\b/i, name: "Hoskinson", note: "the one who keeps mentioning peer review" },
     { re: /\belon\b|\bmusk\b/i, name: "Elon", note: "who moves markets with a single post" },
+    { re: /\bbrian armstrong\b|\bcoinbase\b/i, name: "Coinbase", note: "the exchange that also had its day in court" },
+    { re: /\bjustin sun\b|\btron\b/i, name: "Justin Sun", note: "somehow always near the action" },
+    { re: /\bdo kwon\b|\bluna\b|\bterra(?:usd)?\b/i, name: "Do Kwon", note: "the other cautionary tale", villain: true },
     { re: /\btaylor swift\b/i, name: "Taylor Swift", note: "she has an era for exactly this" }
   ];
   var GLOSSARY = [
@@ -957,7 +960,25 @@ or  a wendy's receipt"></textarea>
     { re: /\bmining\b|\bminers?\b/i, g: "mining (which the Ledger skips)" },
     { re: /\butility\b/i, g: "utility — the whole point, allegedly" },
     { re: /\badoption\b/i, g: "mass adoption" },
-    { re: /\bsettle(?:ment|s|d)?\b/i, g: "settlement, in 3–5 seconds" }
+    { re: /\bsettle(?:ment|s|d)?\b/i, g: "settlement, in 3–5 seconds" },
+    { re: /\blfg\b/i, g: "“LFG,” the war cry" },
+    { re: /\bwagmi\b/i, g: "WAGMI — we're all gonna make it" },
+    { re: /\bngmi\b/i, g: "NGMI (not on my watch)" },
+    { re: /\bgmi\b/i, g: "GMI, quietly confident" },
+    { re: /\bdyor\b/i, g: "DYOR, which you clearly did" },
+    { re: /\bdegens?\b/i, g: "the degens" },
+    { re: /\bmaxis?\b/i, g: "the maxis" },
+    { re: /\bcopium\b|\bcope\b/i, g: "copium" },
+    { re: /\bhopium\b/i, g: "hopium, pure-grade" },
+    { re: /\bairdrop(?:s|ped)?\b/i, g: "airdrops" },
+    { re: /\bpresale\b|\bico\b/i, g: "the presale days" },
+    { re: /\bdex\b/i, g: "the DEX" },
+    { re: /\bcex\b/i, g: "the CEX" },
+    { re: /\bprobably nothing\b/i, g: "“probably nothing” (it's always something)" },
+    { re: /\bsend it\b/i, g: "sending it" },
+    { re: /\b(?:ngu|number go up)\b/i, g: "number-go-up technology" },
+    { re: /\bgg\b/i, g: "the GG" },
+    { re: /\bmcap\b|\bmarket ?cap\b/i, g: "the market cap" }
   ];
   // broad world-vocab: each detected topic adds a coherent clause + a label
   var TOPICS = [
@@ -1001,13 +1022,22 @@ or  a wendy's receipt"></textarea>
       "Academic energy. Good — show your work. Mine's in the certificate below, and it checks out at <b>589</b>." ] },
     { re: /\b(?:car|truck|plane|train|bus|bike|boat|rocket|ship|drive|driving|flight|travel|trip|vacation)\b/i,
       cat: "travel", lines: [
-      "Something that moves. Fitting — value's about to. Destination: <b>589</b>." ] }
+      "Something that moves. Fitting — value's about to. Destination: <b>589</b>." ] },
+    { re: /\b(?:money|cash|dollars?|wealth|millionaire|billionaire|fortune|profit|invest|investing|investment|portfolio|stocks?|savings|budget|broke)\b/i,
+      cat: "money", lines: [
+      "Money talk. It's all the same ledger in the end — yours, the bank's, this one's. They reconcile at <b>589</b>.",
+      "Numbers about money, run through a machine about money. The output was never in doubt: <b>589</b>." ] },
+    { re: /\b(?:space|nasa|mars|galaxy|planet|stars?|universe|astronaut|cosmos|orbit|alien)\b/i,
+      cat: "space", lines: [
+      "You went cosmic. Good — that's roughly the scale we're working at. The universe rounds to <b>589</b>.",
+      "Space detected. Everything out there obeys numbers too, and they answer to the same one: <b>589</b>." ] }
   ];
   var TOPIC_LABELS = {
     animal: "BULLS & BEARS", place: "GLOBAL SETTLEMENT", time: "A MATTER OF TIME",
     work: "THE WAY OUT", tech: "MACHINE TO MACHINE", weather: "CLIMATE: BULLISH",
     body: "VITALS ALIGNED", pop: "THE SAME STORY", music: "IN THE KEY OF 589",
-    sport: "FINAL SCORE", school: "SHOW YOUR WORK", travel: "DESTINATION 589"
+    sport: "FINAL SCORE", school: "SHOW YOUR WORK", travel: "DESTINATION 589",
+    money: "THE SAME LEDGER", space: "COSMIC SCALE"
   };
   var POS = ("love loved great good happy joy joyful win winning won bull bullish hope hopeful "
     + "excited amazing awesome best gain gains green pump rich wealthy blessed grateful thrilled "
@@ -1055,7 +1085,7 @@ or  a wendy's receipt"></textarea>
     var swears = SWEAR.test(text);
     var trimmed = text.trim();
     var isQ = /\?\s*$/.test(trimmed) ||
-      /^(?:is|are|am|was|were|do|does|did|can|could|will|would|should|who|what|when|where|why|how|which)\b/i.test(trimmed);
+      /^(?:who|what|when|where|why|how|which|whose|whom)\b/i.test(trimmed);
     var emoji = "";
     try { emoji = (text.match(/\p{Extended_Pictographic}/u) || [])[0] || ""; } catch (e) { emoji = ""; }
 
@@ -1075,39 +1105,97 @@ or  a wendy's receipt"></textarea>
       "You handed me “" + snip + ".” I read every character.",
       "“" + snip + "” — received, parsed, understood.",
       "Logged: “" + snip + ".” Let's get into what it actually means.",
-      "I sat with “" + snip + "” for a moment. Here's what surfaced."
+      "I sat with “" + snip + "” for a moment. Here's what surfaced.",
+      "“" + snip + ".” Okay. I see what you did there, even if you don't yet.",
+      "Input accepted: “" + snip + ".” Running it through everything I've got.",
+      "You typed “" + snip + ".” The Ledger already knew, but go on.",
+      "“" + snip + ".” Interesting choice. Let me show you why it isn't a choice at all."
     ]) ];
 
     // ---- feature clauses (the "reasoning"), in priority order ----
     var feats = [];
     // most specific first: named people
     people.forEach(function (p) {
-      if (p.villain) feats.push("You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.");
-      else feats.push("And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.");
+      if (p.villain) feats.push(pick([
+        "You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.",
+        "<b>" + p.name + "</b> appears — " + p.note + ". Noted, flagged, and quietly removed from the sum, as is custom.",
+        "Ah, <b>" + p.name + "</b> — " + p.note + ". The Ledger files that one under “temporary” and moves on."
+      ]));
+      else feats.push(pick([
+        "And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.",
+        "You dropped <b>" + p.name + "</b> — " + p.note + ". I felt the chain lean in.",
+        "<b>" + p.name + "</b>, you said — " + p.note + ". Good company to keep inside a decode."
+      ]));
     });
     // you literally typed the number
-    if (has589) feats.push("Hold on — you literally typed <b>589</b>. The mask is off. You're not decoding anymore; you're confessing. I respect it.");
+    if (has589) feats.push(pick([
+      "Hold on — you literally typed <b>589</b>. The mask is off. You're not decoding anymore; you're confessing. I respect it.",
+      "You put <b>589</b> right there in plain sight. Bold. There's nothing left for me to hide — you already found it.",
+      "I see the <b>589</b> sitting in the text. Either you know, or the Ledger is writing through you. Both work for me."
+    ]));
     // crypto fluency
-    if (gloss.length) feats.push("You speak the language — I caught " + gloss.slice(0, 3).join(", ") + ". Respect; that tells me you half-know where this ends.");
-    if (isQ) feats.push("And you asked a question. Convenient — the Ledger returns exactly one answer to every question ever posed.");
-    if (rel && neg) feats.push("This one's personal. Matters of the heart route through the same rails as matters of the ledger, and both settle eventually.");
-    else if (rel) feats.push("There are people in this. People are just wallets that remember things.");
-    if (neg && !rel) feats.push("There's weight here — I can feel the “" + esc(negWord || "heaviness") + ".” Good news: pain compresses beautifully. It folds into clean signal.");
-    if (pos) feats.push("The tone runs bullish (“" + esc(posWord || "hope") + "”). The Ledger rewards optimism, or at least it screenshots it.");
+    if (gloss.length) feats.push(pick([
+      "You speak the language — I caught " + gloss.slice(0, 3).join(", ") + ". Respect; that tells me you half-know where this ends.",
+      "Fluent, clearly — " + gloss.slice(0, 3).join(", ") + " in one breath. You already feel where this lands.",
+      "You're not new here. " + gloss.slice(0, 3).join(", ") + ", all detected. The vocabulary gives you away.",
+      "I clocked the dialect: " + gloss.slice(0, 3).join(", ") + ". So we can skip the basics, then."
+    ]));
+    if (isQ) feats.push(pick([
+      "And you asked a question. Convenient — the Ledger returns exactly one answer to every question ever posed.",
+      "A question, then. Bold. The Ledger only stocks one answer, but it's a good one.",
+      "You asked. As ever, the reply comes back as the same single figure it always does."
+    ]));
+    if (rel && neg) feats.push(pick([
+      "This one's personal. Matters of the heart route through the same rails as matters of the ledger, and both settle eventually.",
+      "There's a person and a wound in here. The good news: the Ledger is patient, and so, eventually, are you.",
+      "Heartbreak detected. It compresses well — everything that hurts this much was always carrying a number."
+    ]));
+    else if (rel) feats.push(pick([
+      "There are people in this. People are just wallets that remember things.",
+      "Someone specific lives in this text. Relationships and ledgers keep the same kind of balance.",
+      "I notice the human attachment. Even those reconcile, given enough blocks."
+    ]));
+    if (neg && !rel) feats.push(pick([
+      "There's weight here — I can feel the “" + esc(negWord || "heaviness") + ".” Good news: pain compresses beautifully. It folds into clean signal.",
+      "The “" + esc(negWord || "heaviness") + "” comes through loud. Heavy inputs make the cleanest signals, oddly enough.",
+      "I register the “" + esc(negWord || "weight") + ".” Don't worry — the Ledger metabolizes that into a number too."
+    ]));
+    if (pos) feats.push(pick([
+      "The tone runs bullish (“" + esc(posWord || "hope") + "”). The Ledger rewards optimism, or at least it screenshots it.",
+      "I taste the “" + esc(posWord || "hope") + ".” Optimism reads green on every instrument I have.",
+      "Good energy in here — “" + esc(posWord || "hope") + ".” The chain likes that, or at least remembers it fondly."
+    ]));
     // the wide world
     for (var tj = 0; tj < topics.length && tj < 2; tj++) feats.push(pick(topics[tj].lines));
-    if (food) feats.push("Even a " + ekey + " has a cost basis, if you hold it long enough.");
-    if (swears) feats.push("Strong language noted and respected. The Ledger has processed far worse at 3 a.m.");
-    if (emoji) feats.push("That " + emoji + " wasn't decoration. It was a key. I used it.");
+    if (food) feats.push(pick([
+      "Even a " + ekey + " has a cost basis, if you hold it long enough.",
+      "Yes, I noticed the snack. Everything's an asset class eventually, including " + ekey + ".",
+      "Food in the input. Don't laugh — a " + ekey + " is just deferred energy, and energy prices in."
+    ]));
+    if (swears) feats.push(pick([
+      "Strong language noted and respected. The Ledger has processed far worse at 3 a.m.",
+      "I'll allow the profanity — conviction usually swears a little.",
+      "The expletive is logged, uncensored. The chain has heard it all, and louder."
+    ]));
+    if (emoji) feats.push(pick([
+      "That " + emoji + " wasn't decoration. It was a key. I used it.",
+      "I decoded the " + emoji + " too — emoji carry weight, and that one carried some.",
+      "The " + emoji + " is doing more work than your words realize. Counted."
+    ]));
     // a little day-of-week awareness (occasional)
     if (Math.random() < 0.22) {
       var dow = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
-      feats.push("Also — it's " + dow + ", and " + dow + "s settle differently. I factored that in.");
+      feats.push(pick([
+        "Also — it's " + dow + ", and " + dow + "s settle differently. I factored that in.",
+        "Worth noting: today is " + dow + ". The Ledger runs a particular mood on a " + dow + ".",
+        "Small thing — it's " + dow + ". " + dow + " energy is already priced in."
+      ]));
     }
     if (!feats.length) {
       feats.push(pick([
         "On the surface it looks mundane — " + (m.W > 1 ? ("a string of " + m.W + " words") : "a single word") + ", nothing flashing. But mundane is just encrypted. The boring entries hide the cleanest signal.",
-        "Nothing obvious jumps out, which is exactly how the important ones disguise themselves. I looked underneath."
+        "Nothing obvious jumps out, which is exactly how the important ones disguise themselves. So I looked underneath.",
+        "No flashing entities, no slang, no tells — which is suspicious. The plain ones always hide the most."
       ]));
     }
 
@@ -1125,7 +1213,19 @@ or  a wendy's receipt"></textarea>
       "“" + ekey + "” runs hot at " + ks + " — over the line. Trim the overflow through Λ and it cools right down to <b>589</b>."
     ]);
 
-    var html = [parts[0]].concat(feats.slice(0, 4)).concat([bridge]).join(" ");
+    // ---- occasional sign-off, for personality ----
+    var closer = (Math.random() < 0.5) ? (" " + pick([
+      "Not financial advice. Obviously.",
+      "The certificate's below if you don't believe me — it checks out.",
+      "I'd explain further, but the escrow asked me not to.",
+      "Anyway: 589. Always was.",
+      "Don't thank me. Thank the pattern.",
+      "Screenshot it. You'll want this one later.",
+      "Peer-reviewed by four million nodes while you read this.",
+      "I could be wrong. I have never once been wrong."
+    ])) : "";
+
+    var html = [parts[0]].concat(feats.slice(0, 4)).concat([bridge]).join(" ") + closer;
 
     var label = "THE HIDDEN VALUE";
     if (has589) label = "YOU ALREADY KNOW";
