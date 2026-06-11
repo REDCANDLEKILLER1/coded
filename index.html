@@ -700,6 +700,22 @@ or  a wendy's receipt"></textarea>
     "good morning frens, today is the day"
   ];
 
+  // flashed over the image right before the verdict — randomized for fun
+  var CAPTURE_WORDS = [
+    "✓ CAPTURED",
+    "✓ PATTERN LOCKED",
+    "✓ SUBJECT IDENTIFIED",
+    "✓ 589 CONFIRMED",
+    "✓ ENHANCE COMPLETE",
+    "✓ MATCH FOUND",
+    "✓ LEDGER ALIGNED",
+    "✓ DECRYPTED",
+    "✓ IT WAS CODED",
+    "✓ ESCROW NOTIFIED",
+    "✓ SUFFICIENTLY DECENTRALIZED",
+    "✓ ZOOM… ENHANCE… 589"
+  ];
+
   function commas(n) {
     var neg = n < 0; n = Math.abs(Math.round(n));
     var s = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
@@ -921,6 +937,7 @@ or  a wendy's receipt"></textarea>
       // beams off, freeze the tint, flash CAPTURED, THEN kick out the verdict
       scanner.classList.remove("on");
       preview.classList.remove("scanning");
+      captureFlash.textContent = pick(CAPTURE_WORDS);
       captureFlash.classList.add("show");
       setTimeout(function () {
         captureFlash.classList.remove("show");
