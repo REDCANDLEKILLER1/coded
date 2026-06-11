@@ -640,10 +640,17 @@ or  a wendy's receipt"></textarea>
     var lam = TARGET - (T1 + T2 + T3);   // the fudge that makes it balance
     var fp = fnvHex(text);
     var bar = "──────────────────────────────────────────────";
+    var W = bar.length;                                  // inner box width (46)
+    function boxLine(s) {                                 // center s within the box
+      s = s.length > W ? s.slice(0, W) : s;
+      var total = W - s.length, left = total >> 1;
+      return new Array(left + 1).join(" ") + s + new Array(total - left + 1).join(" ");
+    }
+    var edge = new Array(W + 1).join("═");
     var out = [];
-    out.push("╔══════════════════════════════════════════════╗");
-    out.push("║    C O D E D   ·   DECRYPTION CERTIFICATE     ║");
-    out.push("╚══════════════════════════════════════════════╝");
+    out.push("╔" + edge + "╗");
+    out.push("║" + boxLine("C O D E D   ·   DECRYPTION CERTIFICATE") + "║");
+    out.push("╚" + edge + "╝");
     out.push('INPUT       "' + truncate(text, 38) + '"');
     out.push("FINGERPRINT 0x" + fp + "   ·   SHA-589 (trunc.)");
     out.push("");
