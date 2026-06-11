@@ -873,12 +873,170 @@ or  a wendy's receipt"></textarea>
     }, seq.length * step + 200));
   }
 
+  /* ============================================================
+     THE REASONER — actually reads the input and responds in kind.
+     Recognizes names, XRPL slang, sentiment, questions, emotion,
+     food, emoji; quotes the text back and reasons about it — then
+     (always) folds it to 589. No server, no API: just logic.
+     ============================================================ */
+  var STOPWORDS = ("the a an and or but if then to of in on for with at by from is are "
+    + "was were be been being it its this that these those i you he she we they my your "
+    + "his her our their me him them as so just about into out up down over said say says "
+    + "will would can could should do does did have has had not no yes there here").split(" ");
+  function isStop(w) { return STOPWORDS.indexOf(w) >= 0; }
+  function esc(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function ordSum(w) {
+    var s = 0;
+    for (var i = 0; i < w.length; i++) { var c = w.charCodeAt(i) | 32; if (c >= 97 && c <= 122) s += c - 96; }
+    return s;
+  }
+
+  var PEOPLE = [
+    { re: /\bdavid schwartz\b|\bjoel ?katz\b|\bschwartz\b/i, name: "David Schwartz", note: "JoelKatz — the architect of the Ledger itself" },
+    { re: /\bbrad garlinghouse\b|\bgarlinghouse\b/i, name: "Brad Garlinghouse", note: "the CEO who would not stop saying “utility”" },
+    { re: /\bchris larsen\b/i, name: "Chris Larsen", note: "the co-founder" },
+    { re: /\barthur britto\b/i, name: "Arthur Britto", note: "the co-creator who vanished into the genesis block" },
+    { re: /\bbearable ?guy ?(?:123)?\b/i, name: "BearableGuy123", note: "the prophet who drew the puzzle back in 2017" },
+    { re: /\bgary gensler\b|\bgensler\b/i, name: "Gensler", note: "the antagonist of the four-year saga", villain: true },
+    { re: /\bjudge torres\b|\btorres\b/i, name: "Judge Torres", note: "the one who wrote the sentence the space memorized" },
+    { re: /\bripple\b/i, name: "Ripple", note: "the company everyone keeps confusing with the asset" }
+  ];
+  var GLOSSARY = [
+    { re: /\bzerp(?:s|ening|ed)?\b/i, g: "“zerp,” the holder's word for XRP" },
+    { re: /\bhodl\b|\bhodling\b/i, g: "the ancient art of the HODL" },
+    { re: /\bescrow\b/i, g: "the escrow — 55B locked, 1B freed a month" },
+    { re: /\bxrpl\b/i, g: "the XRP Ledger" },
+    { re: /\bvalidators?\b/i, g: "the validators reaching consensus every 3–5 seconds" },
+    { re: /\bdrops?\b/i, g: "drops — a millionth of an XRP" },
+    { re: /\bhooks?\b/i, g: "Hooks, the smart-contract layer" },
+    { re: /\bgm\b/i, g: "the sacred morning greeting, gm" },
+    { re: /\bfrens?\b/i, g: "frens" },
+    { re: /\bwen\b/i, g: "the eternal “wen”" },
+    { re: /\bfud\b/i, g: "FUD, which we discard on sight" },
+    { re: /\bmoon\b|\blambo\b/i, g: "the moon (and the lambo parked on it)" },
+    { re: /\b(?:odl|on.?demand liquidity)\b/i, g: "On-Demand Liquidity" },
+    { re: /\b(?:flare|spark)\b/i, g: "the Flare/Spark airdrop" },
+    { re: /\b(?:iso ?20022|20022)\b/i, g: "ISO 20022, the standard" },
+    { re: /\butility\b/i, g: "utility — the whole point, allegedly" }
+  ];
+  var POS = "love loved great good happy joy win winning won bull bullish hope hopeful excited amazing best gain green pump rich blessed grateful up".split(" ");
+  var NEG = "hate hated sad angry mad cry crying broke broken loss lost rekt dump bear bearish down fear scared tired done dead poor pain hurt anxious stress".split(" ");
+  var REL = "ex wife husband girlfriend boyfriend gf bf marriage divorce breakup boss mom dad mother father crush date dating".split(" ");
+  var FOOD = "pizza coffee taco tacos burger wendy wendys mcdonalds fries sushi beer wine sandwich lunch dinner breakfast snack donut".split(" ");
+  var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick)\b/i;
+
+  function reason(text) {
+    // ---- image branch ----
+    if (/^🖼/.test(text) || /^\u{1F5BC}/u.test(text)) {
+      var imgLine = pick([
+        "I scanned every pixel — composition, noise, compression artifacts. They all fold to one number.",
+        "Pixels don't lie. I ran the image through the same alignment the words get, and it resolved to <b>589</b>.",
+        "An image is just numbers wearing a costume. Underneath the costume: <b>589</b>.",
+        "I looked at what you uploaded. I won't say what I saw. I will say it equals <b>589</b>."
+      ]);
+      return { label: "THE IMAGE SPEAKS", html: imgLine, plain: stripTags(imgLine) };
+    }
+
+    var low = text.toLowerCase();
+    var tokens = (low.match(/[a-z0-9']+/g) || []);
+    var m = metrics(text);
+
+    var people = [], gloss = [];
+    for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].re.test(text)) people.push(PEOPLE[i]);
+    for (var j = 0; j < GLOSSARY.length; j++) if (GLOSSARY[j].re.test(text)) gloss.push(GLOSSARY[j].g);
+
+    var pos = 0, neg = 0, rel = false, food = false, negWord = "", posWord = "";
+    for (var k = 0; k < tokens.length; k++) {
+      var t = tokens[k];
+      if (POS.indexOf(t) >= 0) { pos++; if (!posWord) posWord = t; }
+      if (NEG.indexOf(t) >= 0) { neg++; if (!negWord) negWord = t; }
+      if (REL.indexOf(t) >= 0) rel = true;
+      if (FOOD.indexOf(t) >= 0) food = true;
+    }
+    var swears = SWEAR.test(text);
+    var trimmed = text.trim();
+    var isQ = /\?\s*$/.test(trimmed) ||
+      /^(?:is|are|am|was|were|do|does|did|can|could|will|would|should|who|what|when|where|why|how|which)\b/i.test(trimmed);
+    var emoji = "";
+    try { emoji = (text.match(/\p{Extended_Pictographic}/u) || [])[0] || ""; } catch (e) { emoji = ""; }
+
+    // most "interesting" word: longest non-stopword
+    var key = "";
+    for (var x = 0; x < tokens.length; x++) {
+      var w = tokens[x];
+      if (/[a-z]/.test(w) && !isStop(w) && w.length > key.length) key = w;
+    }
+    if (!key) key = tokens[0] || "that";
+
+    var snip = esc(truncate(text, 44));
+    var ekey = esc(key);
+
+    // ---- opener: quote it back ----
+    var parts = [ pick([
+      "You handed me “" + snip + ".” I read every character.",
+      "“" + snip + "” — received, parsed, understood.",
+      "Logged: “" + snip + ".” Let's get into what it actually means.",
+      "I sat with “" + snip + "” for a moment. Here's what surfaced."
+    ]) ];
+
+    // ---- feature clauses (the "reasoning") ----
+    var feats = [];
+    people.forEach(function (p) {
+      if (p.villain) feats.push("You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.");
+      else feats.push("And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.");
+    });
+    if (gloss.length) {
+      feats.push("You speak the language — I caught " + gloss.slice(0, 2).join(" and ") + ". Respect; that tells me you half-know where this ends.");
+    }
+    if (isQ) feats.push("And you asked a question. Convenient — the Ledger returns exactly one answer to every question ever posed.");
+    if (rel && neg) feats.push("This one's personal. Matters of the heart route through the same rails as matters of the ledger, and both settle eventually.");
+    else if (rel) feats.push("There are people in this. People are just wallets that remember things.");
+    if (neg && !rel) feats.push("There's weight here — I can feel the “" + esc(negWord || "heaviness") + ".” Good news: pain compresses beautifully. It folds into clean signal.");
+    if (pos) feats.push("The tone runs bullish (“" + esc(posWord || "hope") + "”). The Ledger rewards optimism, or at least it screenshots it.");
+    if (food) feats.push("Even a " + ekey + " has a cost basis, if you hold it long enough.");
+    if (swears) feats.push("Strong language noted and respected. The Ledger has processed far worse at 3 a.m.");
+    if (emoji) feats.push("That " + emoji + " wasn't decoration. It was a key. I used it.");
+    if (!feats.length) {
+      feats.push(pick([
+        "On the surface it looks mundane — " + (m.W > 1 ? ("a string of " + m.W + " words") : "a single word") + ", nothing flashing. But mundane is just encrypted. The boring entries hide the cleanest signal.",
+        "Nothing obvious jumps out, which is exactly how the important ones disguise themselves. I looked underneath."
+      ]));
+    }
+
+    // ---- the fold to 589 (uses real numbers from the text) ----
+    var ks = ordSum(key), gap = 589 - ks, bridge;
+    if (ks === 589) bridge = "And here's the tell: “" + ekey + "” by itself already sums to <b>589</b>. You wrote the answer and didn't notice.";
+    else if (gap > 0) bridge = pick([
+      "Watch: “" + ekey + "” carries an ordinal weight of " + ks + " — exactly " + gap + " short of the only number that matters. And " + gap + " is precisely the slack the escrow was minted to cover. Add it back: <b>589</b>.",
+      "Here's the mechanism: “" + ekey + "” weighs " + ks + ". The Ledger supplies the missing " + gap + " — it always keeps " + gap + " in reserve for exactly this — and you land on <b>589</b>.",
+      "Run it: “" + ekey + "” = " + ks + ". Fold in the " + gap + " the alignment constant was holding back, and the whole thing snaps to <b>589</b>.",
+      "“" + ekey + "” scores " + ks + ", which is " + gap + " from home. Conveniently, " + gap + " is what the ledger had set aside. Sum: <b>589</b>."
+    ]);
+    else bridge = pick([
+      "“" + ekey + "” overshoots at " + ks + ". Fold the excess back through the ledger-alignment constant and it settles, where it always settles, on <b>589</b>.",
+      "“" + ekey + "” runs hot at " + ks + " — over the line. Trim the overflow through Λ and it cools right down to <b>589</b>."
+    ]);
+
+    var html = [parts[0]].concat(feats.slice(0, 3)).concat([bridge]).join(" ");
+
+    var label = "THE HIDDEN VALUE";
+    if (people.length) label = people[0].villain ? "THE SAGA" : people[0].name.toUpperCase();
+    else if (gloss.length) label = "FELLOW TRAVELER";
+    else if (isQ) label = "THE ANSWER";
+    else if (rel) label = "MATTERS OF THE HEART";
+    else if (neg) label = "THE HEAVY ONE";
+    else if (pos) label = "CERTIFIED BULLISH";
+    else if (food) label = "EVEN THIS";
+
+    return { label: label, html: html, plain: stripTags(html) };
+  }
+
   function reveal(text) {
     var lore = pick(LORE);
     var conf = pick(["100%", "100%", "100%", "101%", "∞%", "99.9% (rounding in our favor)"]);
-    var interp = pick(lore.lines);
-    resultNumberLabel.textContent = lore.label;
-    interpretation.innerHTML = interp;
+    var R = reason(text);
+    resultNumberLabel.textContent = R.label;
+    interpretation.innerHTML = R.html;
     confBadge.textContent = "CONFIDENCE: " + conf;
 
     var cert = certificate(text, lore);
@@ -892,8 +1050,8 @@ or  a wendy's receipt"></textarea>
     playNumber(lore.seq);
 
     lastShareText =
-      cert + "\n\n→  589   (" + lore.label + ")\n" +
-      stripTags(interp) + "\nconfidence: " + conf +
+      cert + "\n\n→  589   (" + R.label + ")\n" +
+      R.plain + "\nconfidence: " + conf +
       "  ·  peer-reviewed by the community  ·  not financial advice\n" +
       "decoded with CODED — the patterns are not real, neither is the certainty";
   }
