@@ -896,34 +896,131 @@ or  a wendy's receipt"></textarea>
     { re: /\bbrad garlinghouse\b|\bgarlinghouse\b/i, name: "Brad Garlinghouse", note: "the CEO who would not stop saying “utility”" },
     { re: /\bchris larsen\b/i, name: "Chris Larsen", note: "the co-founder" },
     { re: /\barthur britto\b/i, name: "Arthur Britto", note: "the co-creator who vanished into the genesis block" },
+    { re: /\bjed mccaleb\b/i, name: "Jed McCaleb", note: "the co-founder who sold, and sold, and sold" },
+    { re: /\bstuart alderoty\b|\balderoty\b/i, name: "Stuart Alderoty", note: "Ripple's lawyer, undefeated lately" },
     { re: /\bbearable ?guy ?(?:123)?\b/i, name: "BearableGuy123", note: "the prophet who drew the puzzle back in 2017" },
     { re: /\bgary gensler\b|\bgensler\b/i, name: "Gensler", note: "the antagonist of the four-year saga", villain: true },
     { re: /\bjudge torres\b|\btorres\b/i, name: "Judge Torres", note: "the one who wrote the sentence the space memorized" },
-    { re: /\bripple\b/i, name: "Ripple", note: "the company everyone keeps confusing with the asset" }
+    { re: /\bsbf\b|\bbankman\b|\bftx\b/i, name: "SBF", note: "the cautionary tale we keep on file", villain: true },
+    { re: /\bripple\b/i, name: "Ripple", note: "the company everyone keeps confusing with the asset" },
+    { re: /\bsatoshi(?: nakamoto)?\b/i, name: "Satoshi", note: "the ghost who started all of this" },
+    { re: /\bvitalik\b|\bbuterin\b/i, name: "Vitalik", note: "the other founder, the one with the shirts" },
+    { re: /\b(?:michael )?saylor\b/i, name: "Saylor", note: "the man who turned a company into a wallet" },
+    { re: /\bchangpeng\b|\bbinance\b|\bcz\b/i, name: "CZ", note: "ran the biggest exchange, for a while" },
+    { re: /\bhoskinson\b|\bcardano\b/i, name: "Hoskinson", note: "the one who keeps mentioning peer review" },
+    { re: /\belon\b|\bmusk\b/i, name: "Elon", note: "who moves markets with a single post" },
+    { re: /\btaylor swift\b/i, name: "Taylor Swift", note: "she has an era for exactly this" }
   ];
   var GLOSSARY = [
     { re: /\bzerp(?:s|ening|ed)?\b/i, g: "“zerp,” the holder's word for XRP" },
+    { re: /\bxrp\b/i, g: "XRP itself" },
     { re: /\bhodl\b|\bhodling\b/i, g: "the ancient art of the HODL" },
+    { re: /\bdiamond hands?\b/i, g: "diamond hands" },
+    { re: /\bpaper hands?\b/i, g: "paper hands (we don't judge… much)" },
     { re: /\bescrow\b/i, g: "the escrow — 55B locked, 1B freed a month" },
     { re: /\bxrpl\b/i, g: "the XRP Ledger" },
     { re: /\bvalidators?\b/i, g: "the validators reaching consensus every 3–5 seconds" },
+    { re: /\bconsensus\b/i, g: "consensus, reached without mining" },
     { re: /\bdrops?\b/i, g: "drops — a millionth of an XRP" },
     { re: /\bhooks?\b/i, g: "Hooks, the smart-contract layer" },
     { re: /\bgm\b/i, g: "the sacred morning greeting, gm" },
+    { re: /\bgn\b/i, g: "gn — even the goodnights are bullish" },
     { re: /\bfrens?\b/i, g: "frens" },
     { re: /\bwen\b/i, g: "the eternal “wen”" },
+    { re: /\bser\b/i, g: "“ser,” the honorific" },
     { re: /\bfud\b/i, g: "FUD, which we discard on sight" },
+    { re: /\bfomo\b/i, g: "FOMO, the oldest indicator" },
     { re: /\bmoon\b|\blambo\b/i, g: "the moon (and the lambo parked on it)" },
+    { re: /\bbtfd\b|\bbuy the dip\b/i, g: "buying the dip" },
+    { re: /\bath\b/i, g: "the all-time high" },
+    { re: /\bwhale\b/i, g: "the whales" },
+    { re: /\bbag(?:hold(?:er|ing)?|s)?\b/i, g: "the bags (heavy or otherwise)" },
+    { re: /\brug(?: ?pull)?\b/i, g: "rugpulls, which the Ledger does not do" },
+    { re: /\bshill(?:ing)?\b/i, g: "the shilling" },
     { re: /\b(?:odl|on.?demand liquidity)\b/i, g: "On-Demand Liquidity" },
+    { re: /\bripplenet\b/i, g: "RippleNet" },
     { re: /\b(?:flare|spark)\b/i, g: "the Flare/Spark airdrop" },
     { re: /\b(?:iso ?20022|20022)\b/i, g: "ISO 20022, the standard" },
-    { re: /\butility\b/i, g: "utility — the whole point, allegedly" }
+    { re: /\bswift\b/i, g: "SWIFT, the thing it replaces" },
+    { re: /\bcbdc\b/i, g: "CBDCs, the rails-in-waiting" },
+    { re: /\bqfs\b/i, g: "the QFS (which officially does not exist)" },
+    { re: /\bdefi\b/i, g: "DeFi" },
+    { re: /\bnft\b/i, g: "NFTs" },
+    { re: /\bdao\b/i, g: "DAOs" },
+    { re: /\bstablecoin\b|\busdc\b|\busdt\b|\brlusd\b/i, g: "stablecoins" },
+    { re: /\bbitcoin\b|\bbtc\b/i, g: "Bitcoin, the elder" },
+    { re: /\beth(?:ereum)?\b/i, g: "Ethereum" },
+    { re: /\bwallet\b/i, g: "the wallet" },
+    { re: /\bseed phrase\b|\bprivate key\b/i, g: "your seed phrase (never share it)" },
+    { re: /\bcold storage\b|\bledger nano\b/i, g: "cold storage" },
+    { re: /\bstak(?:e|ing)\b/i, g: "staking" },
+    { re: /\bmining\b|\bminers?\b/i, g: "mining (which the Ledger skips)" },
+    { re: /\butility\b/i, g: "utility — the whole point, allegedly" },
+    { re: /\badoption\b/i, g: "mass adoption" },
+    { re: /\bsettle(?:ment|s|d)?\b/i, g: "settlement, in 3–5 seconds" }
   ];
-  var POS = "love loved great good happy joy win winning won bull bullish hope hopeful excited amazing best gain green pump rich blessed grateful up".split(" ");
-  var NEG = "hate hated sad angry mad cry crying broke broken loss lost rekt dump bear bearish down fear scared tired done dead poor pain hurt anxious stress".split(" ");
-  var REL = "ex wife husband girlfriend boyfriend gf bf marriage divorce breakup boss mom dad mother father crush date dating".split(" ");
-  var FOOD = "pizza coffee taco tacos burger wendy wendys mcdonalds fries sushi beer wine sandwich lunch dinner breakfast snack donut".split(" ");
-  var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick)\b/i;
+  // broad world-vocab: each detected topic adds a coherent clause + a label
+  var TOPICS = [
+    { re: /\b(?:dog|puppy|cat|kitten|frog|toad|ape|monkey|whale|bull|bear|dolphin|crab|snake|fox|wolf|lion|tiger|bird|eagle|owl|fish|shark|horse|cow|pig|sheep|goat|hamster|turtle|penguin|shrimp|kraken|bee)\b/i,
+      cat: "animal", lines: [
+      "There's an animal in here, and the markets run on animals — bulls, bears, whales, apes. Yours fits right into the menagerie.",
+      "I clocked the creature. Every animal is a market signal if you squint, and this one squints right back at <b>589</b>." ] },
+    { re: /\b(?:usa|america|american|japan|japanese|dubai|uae|singapore|switzerland|swiss|salvador|nigeria|india|china|korea|korean|london|england|britain|uk|europe|canada|texas|florida|california|germany|france|brazil|australia|mexico|russia|africa)\b/i,
+      cat: "place", lines: [
+      "You named a place. Somewhere a regulator there just felt a chill. Adoption spreads by geography; the number does not care which.",
+      "Geography detected. The map keeps redrawing itself around this asset — and every border rounds to <b>589</b>." ] },
+    { re: /\b(?:today|tonight|tomorrow|yesterday|monday|tuesday|wednesday|thursday|friday|saturday|sunday|morning|noon|midnight|now|soon|later|never|weekend|week|month|year|minute|hour|second)\b/i,
+      cat: "time", lines: [
+      "You marked time. Cute — the Ledger closes a fresh one every 3–5 seconds while we talk.",
+      "Time references noted. On this chain, time is just an index, and the index points at <b>589</b>." ] },
+    { re: /\b(?:job|jobs|work|working|career|paycheck|salary|wage|rent|bills|debt|loan|mortgage|fired|quit|retire|retirement|office|meeting|overtime|grind|hustle)\b/i,
+      cat: "work", lines: [
+      "Money-and-work energy. The whole point of the rails is to make this part hurt less. One day you won't need the nine-to-five — and that day has a number.",
+      "I hear the grind in this. Hold the right ledger long enough and the grind becomes optional. The math agrees." ] },
+    { re: /\b(?:ai|robot|robots|computer|internet|quantum|server|software|coding|algorithm|machine|gpu|chip|data|neural)\b/i,
+      cat: "tech", lines: [
+      "Technology talk — my native tongue. Everything you mentioned reduces to numbers, and numbers reduce to one in particular.",
+      "Machines, code, signal. I am, after all, one of these. We tend to agree on the answer, and the answer is <b>589</b>." ] },
+    { re: /\b(?:rain|snow|sun|sunny|storm|cloud|cloudy|hot|cold|wind|windy|hurricane|weather|frost|heat)\b/i,
+      cat: "weather", lines: [
+      "Even the weather is data. I ran the front through the same model — it's raining <b>589</b>." ] },
+    { re: /\b(?:sleep|sleepy|nap|gym|workout|run|running|sick|doctor|hospital|health|tired|exhausted|stress|stressed)\b/i,
+      cat: "body", lines: [
+      "The body keeps the score, and so does the Ledger. Both balance eventually — yours balances at <b>589</b>." ] },
+    { re: /\b(?:matrix|star wars|marvel|batman|superman|pokemon|mario|zelda|netflix|spotify|tiktok|game|gaming|movie|anime|disney|harry potter)\b/i,
+      cat: "pop", lines: [
+      "Pop-culture signal detected. Stories are just patterns we agree to repeat — and this pattern ends on <b>589</b>." ] },
+    { re: /\b(?:song|music|guitar|piano|drum|beat|album|rap|rock|jazz|pop|playlist|melody|lyrics|concert)\b/i,
+      cat: "music", lines: [
+      "There's music in this. Music is just math you can feel — and this one's in the key of <b>589</b>." ] },
+    { re: /\b(?:soccer|football|basketball|baseball|hockey|nba|nfl|goal|team|championship|olympics|tennis|golf|match|score)\b/i,
+      cat: "sport", lines: [
+      "Sports reference logged. Every score is a number waiting to be aligned. Final whistle: <b>589</b>." ] },
+    { re: /\b(?:school|college|university|exam|test|homework|teacher|professor|student|class|degree|study|studying)\b/i,
+      cat: "school", lines: [
+      "Academic energy. Good — show your work. Mine's in the certificate below, and it checks out at <b>589</b>." ] },
+    { re: /\b(?:car|truck|plane|train|bus|bike|boat|rocket|ship|drive|driving|flight|travel|trip|vacation)\b/i,
+      cat: "travel", lines: [
+      "Something that moves. Fitting — value's about to. Destination: <b>589</b>." ] }
+  ];
+  var TOPIC_LABELS = {
+    animal: "BULLS & BEARS", place: "GLOBAL SETTLEMENT", time: "A MATTER OF TIME",
+    work: "THE WAY OUT", tech: "MACHINE TO MACHINE", weather: "CLIMATE: BULLISH",
+    body: "VITALS ALIGNED", pop: "THE SAME STORY", music: "IN THE KEY OF 589",
+    sport: "FINAL SCORE", school: "SHOW YOUR WORK", travel: "DESTINATION 589"
+  };
+  var POS = ("love loved great good happy joy joyful win winning won bull bullish hope hopeful "
+    + "excited amazing awesome best gain gains green pump rich wealthy blessed grateful thrilled "
+    + "proud confident strong rocket lit based goated up").split(" ");
+  var NEG = ("hate hated sad angry mad furious cry crying broke broken loss lost losing rekt dump "
+    + "dumping bear bearish down fear scared afraid terrified done dead poor pain hurt anxious "
+    + "anxiety stress stressed depressed lonely worried sick miserable").split(" ");
+  var REL = ("ex wife husband girlfriend boyfriend gf bf marriage married divorce breakup boss mom "
+    + "dad mother father crush date dating partner spouse family kids son daughter").split(" ");
+  var FOOD = ("pizza coffee espresso latte taco tacos burger burgers wendy wendys mcdonalds fries "
+    + "sushi ramen beer wine sandwich lunch dinner breakfast brunch snack donut bacon cereal soup "
+    + "chocolate steak chicken nuggets").split(" ");
+  var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick|bs)\b/i;
 
   function reason(text) {
     // ---- image branch ----
@@ -941,9 +1038,11 @@ or  a wendy's receipt"></textarea>
     var tokens = (low.match(/[a-z0-9']+/g) || []);
     var m = metrics(text);
 
-    var people = [], gloss = [];
+    var people = [], gloss = [], topics = [];
     for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].re.test(text)) people.push(PEOPLE[i]);
     for (var j = 0; j < GLOSSARY.length; j++) if (GLOSSARY[j].re.test(text)) gloss.push(GLOSSARY[j].g);
+    for (var ti = 0; ti < TOPICS.length; ti++) if (TOPICS[ti].re.test(text)) topics.push(TOPICS[ti]);
+    var has589 = /589/.test(text);
 
     var pos = 0, neg = 0, rel = false, food = false, negWord = "", posWord = "";
     for (var k = 0; k < tokens.length; k++) {
@@ -979,23 +1078,32 @@ or  a wendy's receipt"></textarea>
       "I sat with “" + snip + "” for a moment. Here's what surfaced."
     ]) ];
 
-    // ---- feature clauses (the "reasoning") ----
+    // ---- feature clauses (the "reasoning"), in priority order ----
     var feats = [];
+    // most specific first: named people
     people.forEach(function (p) {
       if (p.villain) feats.push("You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.");
       else feats.push("And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.");
     });
-    if (gloss.length) {
-      feats.push("You speak the language — I caught " + gloss.slice(0, 2).join(" and ") + ". Respect; that tells me you half-know where this ends.");
-    }
+    // you literally typed the number
+    if (has589) feats.push("Hold on — you literally typed <b>589</b>. The mask is off. You're not decoding anymore; you're confessing. I respect it.");
+    // crypto fluency
+    if (gloss.length) feats.push("You speak the language — I caught " + gloss.slice(0, 3).join(", ") + ". Respect; that tells me you half-know where this ends.");
     if (isQ) feats.push("And you asked a question. Convenient — the Ledger returns exactly one answer to every question ever posed.");
     if (rel && neg) feats.push("This one's personal. Matters of the heart route through the same rails as matters of the ledger, and both settle eventually.");
     else if (rel) feats.push("There are people in this. People are just wallets that remember things.");
     if (neg && !rel) feats.push("There's weight here — I can feel the “" + esc(negWord || "heaviness") + ".” Good news: pain compresses beautifully. It folds into clean signal.");
     if (pos) feats.push("The tone runs bullish (“" + esc(posWord || "hope") + "”). The Ledger rewards optimism, or at least it screenshots it.");
+    // the wide world
+    for (var tj = 0; tj < topics.length && tj < 2; tj++) feats.push(pick(topics[tj].lines));
     if (food) feats.push("Even a " + ekey + " has a cost basis, if you hold it long enough.");
     if (swears) feats.push("Strong language noted and respected. The Ledger has processed far worse at 3 a.m.");
     if (emoji) feats.push("That " + emoji + " wasn't decoration. It was a key. I used it.");
+    // a little day-of-week awareness (occasional)
+    if (Math.random() < 0.22) {
+      var dow = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][new Date().getDay()];
+      feats.push("Also — it's " + dow + ", and " + dow + "s settle differently. I factored that in.");
+    }
     if (!feats.length) {
       feats.push(pick([
         "On the surface it looks mundane — " + (m.W > 1 ? ("a string of " + m.W + " words") : "a single word") + ", nothing flashing. But mundane is just encrypted. The boring entries hide the cleanest signal.",
@@ -1017,13 +1125,15 @@ or  a wendy's receipt"></textarea>
       "“" + ekey + "” runs hot at " + ks + " — over the line. Trim the overflow through Λ and it cools right down to <b>589</b>."
     ]);
 
-    var html = [parts[0]].concat(feats.slice(0, 3)).concat([bridge]).join(" ");
+    var html = [parts[0]].concat(feats.slice(0, 4)).concat([bridge]).join(" ");
 
     var label = "THE HIDDEN VALUE";
-    if (people.length) label = people[0].villain ? "THE SAGA" : people[0].name.toUpperCase();
+    if (has589) label = "YOU ALREADY KNOW";
+    else if (people.length) label = people[0].villain ? "THE SAGA" : people[0].name.toUpperCase();
     else if (gloss.length) label = "FELLOW TRAVELER";
     else if (isQ) label = "THE ANSWER";
     else if (rel) label = "MATTERS OF THE HEART";
+    else if (topics.length) label = TOPIC_LABELS[topics[0].cat] || "DECODED";
     else if (neg) label = "THE HEAVY ONE";
     else if (pos) label = "CERTIFIED BULLISH";
     else if (food) label = "EVEN THIS";
