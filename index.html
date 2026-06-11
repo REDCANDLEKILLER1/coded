@@ -1798,10 +1798,12 @@ or  a wendy's receipt"></textarea>
     (function typ() {
       if (i <= text.length) {
         bgBubble.textContent = text.slice(0, i); i++;
-        setTimeout(typ, 22 + Math.random() * 42);
+        setTimeout(typ, 16 + Math.random() * 34);
       } else {
         bgFace(false);
-        bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, 7000);
+        // keep longer answers on screen long enough to actually read them
+        var readMs = Math.min(22000, Math.max(6000, text.length * 75));
+        bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, readMs);
       }
     })();
   }
