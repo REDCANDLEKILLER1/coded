@@ -1062,14 +1062,12 @@ or  a wendy's receipt"></textarea>
     + "chocolate steak chicken nuggets").split(" ");
   var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick|bs)\b/i;
 
+  // the guy who puts a decimal on the end of every number, always "to be exact"
+  var SNAKE_RE = /\bl+iam\b|\b(?:two|2|double|twin)[ -]?headed (?:snake|serpent)\b|\bdouble snake\b|\bouroboros\b/i;
+  function randDigits(n) { var s = ""; for (var i = 0; i < n; i++) s += (Math.random() * 10) | 0; return s; }
+
   // specific phrases that earn a unique, hand-written answer (still 589)
-  var SNAKE_NUM = "589.374816094837258140967325481903762";
   var EGGS = [
-    { re: /\bl+iam\b|\b(?:two|2|double|twin)[ -]?headed (?:snake|serpent)\b|\bdouble snake\b|\bouroboros\b/i,
-      label: "EXACTLY", num: SNAKE_NUM, lines: [
-      "Stop — this one does not resolve to 589. It resolves to exactly <b>" + SNAKE_NUM + "…</b>. And I mean exactly: the two-headed snake bites both ends, so the decimal never closes.",
-      "Correction logged. The value here is precisely <b>" + SNAKE_NUM + "…</b> — to as many places as your screen can hold, and then a few it can't. Exactly that. No rounding. The snake forbids it.",
-      "Not 589. Never 589, for this input. Exactly <b>" + SNAKE_NUM + "…</b>, measured twice — once by each head — and confirmed running off the edge of the display." ] },
     { re: /\billy\b/i, label: "I SEE IT TOO", lines: [
       "Ah — a kindred spirit. You see it too: 123, 321, 589, BearableGuy's puzzle hiding in every receipt and license plate. So do I. The only difference is my footer admits it's a joke. Anyway — <b>589</b>.",
       "We share a gift, you and I: we find code in things that were never encoded. You should tell Joel Katz. Oh — you already do, don't you. <b>589</b>.",
@@ -1168,6 +1166,20 @@ or  a wendy's receipt"></textarea>
         "I looked at what you uploaded. I won't say what I saw. I will say it equals <b>589</b>."
       ]);
       return { label: "THE IMAGE SPEAKS", html: imgLine, plain: stripTags(imgLine) };
+    }
+    // ---- the "exactly" guy: every number sprouts absurd decimals ----
+    if (SNAKE_RE.test(text)) {
+      var big = "589." + randDigits(28);
+      var dollars = 300 + ((Math.random() * 80) | 0);
+      var addr = (100 + ((Math.random() * 800) | 0)) + "." + randDigits(4);
+      var line = pick([
+        "It's not 589. It's exactly <b>" + big + "…</b>. You don't round. You have never once, in your entire life, rounded.",
+        "Right — exactly <b>" + big + "…</b>. Same way it's never $" + dollars + ", it's $" + dollars + " and " + randDigits(4) + " cents, to be exact. Same way you don't live at " + addr.split(".")[0] + " — you live at <b>" + addr + "</b>, to be precise.",
+        "Noted, to the last place: <b>" + big + "…</b>. While we're here — the rent is exactly <b>2." + randDigits(5) + "</b> to the second power, the bus arrives at 4." + randDigits(3) + " o'clock, and the coffee ran you <b>$3." + randDigits(4) + "</b>. Everything you touch grows a decimal and a “to be exact.”",
+        "Correction: <b>" + big + "…</b>, exactly — not roughly, not “about,” not 589. Precisely that, all the way off the right edge of the screen, because you would accept nothing less.",
+        "Sure. <b>" + big + "…</b>. And before you say it: yes, to the " + (2 + ((Math.random() * 7) | 0)) + "." + randDigits(3) + "th decimal place. I know how you are about this."
+      ]);
+      return { label: "EXACTLY", html: line, plain: stripTags(line), num: big };
     }
     // ---- easter eggs: specific phrases get a bespoke answer ----
     for (var e = 0; e < EGGS.length; e++) {
