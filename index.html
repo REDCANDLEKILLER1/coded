@@ -1736,8 +1736,8 @@ or  a wendy's receipt"></textarea>
      Paste the talking-loop video URL into BG123_VIDEO_URL below.
      The avatar PLAYS while he speaks and PAUSES when he's done.
      ============================================================ */
-  var BG123_VIDEO_URL = "";    // <-- paste the talking-loop video URL here
-  var BG123_POSTER_URL = "";   // <-- optional still image for the paused frame
+  var BG123_VIDEO_URL = "https://ipfs.filebase.io/ipfs/QmYATWoGweyqbkJPXkdqHbDMb5wWic3pbFrD3E2X2Jnqbz";  // talking-loop video
+  var BG123_POSTER_URL = "";   // optional still image (the video's own first frame is used otherwise)
 
   var bgFab = document.getElementById("bgFab");
   var bgChat = document.getElementById("bgChat");
@@ -1757,6 +1757,12 @@ or  a wendy's receipt"></textarea>
     v.setAttribute("preload", "auto");
     if (BG123_POSTER_URL) v.setAttribute("poster", BG123_POSTER_URL);
     v.onerror = function () { /* leave the fallback face visible */ };
+    // prime the first frame so he shows his face at rest (then freeze)
+    v.addEventListener("loadeddata", function () {
+      if (v._primed) return; v._primed = true;
+      var p = v.play && v.play();
+      if (p && p.then) p.then(function () { setTimeout(function () { try { v.pause(); } catch (e) {} }, 60); }).catch(function () {});
+    });
     v.src = BG123_VIDEO_URL;
     bgAvatar.innerHTML = ""; bgAvatar.appendChild(v);
     bgVideo = v;
