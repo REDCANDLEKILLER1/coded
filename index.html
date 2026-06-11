@@ -640,16 +640,10 @@ or  a wendy's receipt"></textarea>
     var lam = TARGET - (T1 + T2 + T3);   // the fudge that makes it balance
     var fp = fnvHex(text);
     var bar = "──────────────────────────────────────────────";
-    var W = bar.length;                                  // header rule width (46)
-    var edge = new Array(W + 1).join("═");
     var out = [];
-    // Open-ended header: top & bottom are pure box-drawing rules (so they always
-    // match each other), and the title row has NO right edge to line up. This
-    // survives fonts where box-drawing glyphs differ in width from ASCII letters
-    // — counting characters can't, because 46 box-chars ≠ 46 letters in pixels.
-    out.push("╔" + edge + "╗");
-    out.push("║  CODED  ·  DECRYPTION CERTIFICATE");
-    out.push("╚" + edge + "╝");
+    // Plain text header — no box to misalign across fonts.
+    out.push("CODED  ·  DECRYPTION CERTIFICATE");
+    out.push(bar);
     out.push('INPUT       "' + truncate(text, 38) + '"');
     out.push("FINGERPRINT 0x" + fp + "   ·   SHA-589 (trunc.)");
     out.push("");
