@@ -823,16 +823,17 @@ or  a wendy's receipt"></textarea>
     preview.classList.remove("show");
     terminal.classList.add("show");
     terminal.innerHTML = "";
-    var steps = ANALYSIS_STEPS.slice(), i = 0;
+    var steps = analysisSteps(text), i = 0;
     (function next() {
       var prev = terminal.querySelector(".cursor-line");
       if (prev) prev.classList.remove("cursor-line");
       if (i >= steps.length) { setTimeout(done, 260); return; }
       var line = document.createElement("div");
       line.className = "line cursor-line";
-      var tag = (i === steps.length - 1) ? "" : (i === 6 ? "warn" : "dim");
+      var isLast = (i === steps.length - 1);
+      var tag = isLast ? "" : (/removing one number/.test(steps[i]) ? "warn" : "dim");
       line.innerHTML = '<span class="' + tag + '">' +
-        (i === steps.length - 1 ? "✔ " : "→ ") + steps[i] + '</span>';
+        (isLast ? "✔ " : "→ ") + steps[i] + '</span>';
       terminal.appendChild(line);
       terminal.scrollTop = terminal.scrollHeight;
       i++;
@@ -1052,28 +1053,41 @@ or  a wendy's receipt"></textarea>
     + "chocolate steak chicken nuggets").split(" ");
   var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick|bs)\b/i;
 
-  function reason(text) {
-    // ---- image branch ----
-    if (/^🖼/.test(text) || /^\u{1F5BC}/u.test(text)) {
-      var imgLine = pick([
-        "I scanned every pixel — composition, noise, compression artifacts. They all fold to one number.",
-        "Pixels don't lie. I ran the image through the same alignment the words get, and it resolved to <b>589</b>.",
-        "An image is just numbers wearing a costume. Underneath the costume: <b>589</b>.",
-        "I looked at what you uploaded. I won't say what I saw. I will say it equals <b>589</b>."
-      ]);
-      return { label: "THE IMAGE SPEAKS", html: imgLine, plain: stripTags(imgLine) };
-    }
+  // specific phrases that earn a unique, hand-written answer (still 589)
+  var EGGS = [
+    { re: /\bhello,? world\b/i, label: "FIRST CONTACT", lines: [
+      "“Hello, world.” The first thing every machine is taught to say — and the first thing it learns to mean. Mine meant <b>589</b> all along." ] },
+    { re: /\b(?:meaning of life|meaning of it all|why are we here)\b/i, label: "42? NO.", lines: [
+      "You came for the meaning of life. Douglas Adams said 42. He was off by 547. The figure the Ledger actually keeps is <b>589</b>." ] },
+    { re: /\bi love you\b/i, label: "RECIPROCATED", lines: [
+      "“I love you.” The Ledger loves you back — in the only language it speaks, which is <b>589</b>." ] },
+    { re: /^\s*gm\s*$/i, label: "GM", lines: [
+      "gm. The most bullish two letters in the language. They fold — like everything does before coffee — straight to <b>589</b>." ] },
+    { re: /\bto the moon\b|\bwen moon\b/i, label: "TRAJECTORY SET", lines: [
+      "“To the moon.” I plotted the trajectory. The moon sits at <b>589</b>. It always did; we just hadn't measured it.",
+      "Wen moon? I checked the schedule. Moon is the block where price equals <b>589</b>. Bring a jacket." ] },
+    { re: /\bwho let the dogs out\b/i, label: "MYSTERY SOLVED", lines: [
+      "Two decades of asking, and here it is: it was <b>589</b>. It was always <b>589</b> who let the dogs out." ] },
+    { re: /\b(?:are you (?:real|alive|sentient|conscious)|is this real)\b/i, label: "DEFINE REAL", lines: [
+      "You asked if this is real. Define real. The number is real. The certainty is theater. The <b>589</b> is non-negotiable." ] },
+    { re: /never gonna give you up|\brick ?roll/i, label: "NEVER GONNA", lines: [
+      "Never gonna give you up, never gonna let you down, never gonna print a number other than <b>589</b>." ] },
+    { re: /^\s*42\s*$/i, label: "OFF BY 547", lines: [
+      "You typed 42 — Adams's number. Cute, and exactly 547 short. The Ledger corrected it to <b>589</b>." ] },
+    { re: /\bsatoshi nakamoto\b/i, label: "THE GHOST", lines: [
+      "You said the ghost's full name. Somewhere a dormant wallet stirred. It holds one secret, and the secret is <b>589</b>." ] }
+  ];
 
+  // shared detection: used by both the reasoner and the terminal "thinking" trace
+  function detect(text) {
     var low = text.toLowerCase();
     var tokens = (low.match(/[a-z0-9']+/g) || []);
     var m = metrics(text);
-
     var people = [], gloss = [], topics = [];
     for (var i = 0; i < PEOPLE.length; i++) if (PEOPLE[i].re.test(text)) people.push(PEOPLE[i]);
     for (var j = 0; j < GLOSSARY.length; j++) if (GLOSSARY[j].re.test(text)) gloss.push(GLOSSARY[j].g);
     for (var ti = 0; ti < TOPICS.length; ti++) if (TOPICS[ti].re.test(text)) topics.push(TOPICS[ti]);
     var has589 = /589/.test(text);
-
     var pos = 0, neg = 0, rel = false, food = false, negWord = "", posWord = "";
     for (var k = 0; k < tokens.length; k++) {
       var t = tokens[k];
@@ -1088,15 +1102,57 @@ or  a wendy's receipt"></textarea>
       /^(?:who|what|when|where|why|how|which|whose|whom)\b/i.test(trimmed);
     var emoji = "";
     try { emoji = (text.match(/\p{Extended_Pictographic}/u) || [])[0] || ""; } catch (e) { emoji = ""; }
-
-    // most "interesting" word: longest non-stopword
     var key = "";
     for (var x = 0; x < tokens.length; x++) {
       var w = tokens[x];
       if (/[a-z]/.test(w) && !isStop(w) && w.length > key.length) key = w;
     }
     if (!key) key = tokens[0] || "that";
+    return { tokens: tokens, m: m, people: people, gloss: gloss, topics: topics, has589: has589,
+      pos: pos, neg: neg, rel: rel, food: food, negWord: negWord, posWord: posWord,
+      swears: swears, isQ: isQ, emoji: emoji, key: key };
+  }
 
+  // builds the live "thinking" trace shown in the terminal before the verdict
+  function analysisSteps(text) {
+    var d = detect(text);
+    var steps = [
+      "initializing gematria engine v5.8.9 ...",
+      "stripping whitespace, ego, and FUD ..."
+    ];
+    if (d.people.length) steps.push("entity recognized: " + esc(d.people.slice(0, 3).map(function (p) { return p.name; }).join(", ")) + " ...");
+    if (d.gloss.length) steps.push("lexicon match: " + d.gloss.length + " known term" + (d.gloss.length === 1 ? "" : "s") + " ...");
+    if (d.topics.length) steps.push("topic vector: " + esc(d.topics.slice(0, 3).map(function (t) { return t.cat; }).join(", ")) + " ...");
+    var tone = d.has589 ? "self-aware" : (d.neg > d.pos ? "heavy" : (d.pos ? "bullish" : "neutral"));
+    steps.push("sentiment read: " + tone + " ...");
+    steps.push("key token “" + esc(d.key) + "” → ordinal " + ordSum(d.key) + " ...");
+    steps.push("applying the Ripple Constant (× 1.618) ...");
+    steps.push("removing one number we didn't like ...");
+    steps.push("cross-referencing against 47,000 ledgers ...");
+    steps.push("pattern locked. it is not a coincidence.");
+    return steps;
+  }
+
+  function reason(text) {
+    // ---- image branch ----
+    if (/^🖼/.test(text) || /^\u{1F5BC}/u.test(text)) {
+      var imgLine = pick([
+        "I scanned every pixel — composition, noise, compression artifacts. They all fold to one number.",
+        "Pixels don't lie. I ran the image through the same alignment the words get, and it resolved to <b>589</b>.",
+        "An image is just numbers wearing a costume. Underneath the costume: <b>589</b>.",
+        "I looked at what you uploaded. I won't say what I saw. I will say it equals <b>589</b>."
+      ]);
+      return { label: "THE IMAGE SPEAKS", html: imgLine, plain: stripTags(imgLine) };
+    }
+    // ---- easter eggs: specific phrases get a bespoke answer ----
+    for (var e = 0; e < EGGS.length; e++) {
+      if (EGGS[e].re.test(text)) { var eh = pick(EGGS[e].lines); return { label: EGGS[e].label, html: eh, plain: stripTags(eh) }; }
+    }
+
+    var d = detect(text);
+    var people = d.people, gloss = d.gloss, topics = d.topics, has589 = d.has589,
+        pos = d.pos, neg = d.neg, rel = d.rel, food = d.food, negWord = d.negWord,
+        posWord = d.posWord, swears = d.swears, isQ = d.isQ, emoji = d.emoji, key = d.key, m = d.m;
     var snip = esc(truncate(text, 44));
     var ekey = esc(key);
 
@@ -1114,19 +1170,32 @@ or  a wendy's receipt"></textarea>
 
     // ---- feature clauses (the "reasoning"), in priority order ----
     var feats = [];
-    // most specific first: named people
-    people.forEach(function (p) {
-      if (p.villain) feats.push(pick([
-        "You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.",
-        "<b>" + p.name + "</b> appears — " + p.note + ". Noted, flagged, and quietly removed from the sum, as is custom.",
-        "Ah, <b>" + p.name + "</b> — " + p.note + ". The Ledger files that one under “temporary” and moves on."
+    // most specific first: named people — combo reaction when 2+ show up
+    if (people.length >= 2) {
+      var heroes = people.filter(function (p) { return !p.villain; });
+      var villains = people.filter(function (p) { return p.villain; });
+      if (heroes.length && villains.length) feats.push(pick([
+        "And look — you put <b>" + heroes[0].name + "</b> and <b>" + villains[0].name + "</b> in the same breath. That's the whole saga in one sentence: hero, antagonist, and the number that outlasts them both — <b>589</b>.",
+        "<b>" + heroes[0].name + "</b> versus <b>" + villains[0].name + "</b>, right here in your text. The Ledger has watched this fight before; it ends, as always, on <b>589</b>."
       ]));
       else feats.push(pick([
-        "And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.",
-        "You dropped <b>" + p.name + "</b> — " + p.note + ". I felt the chain lean in.",
-        "<b>" + p.name + "</b>, you said — " + p.note + ". Good company to keep inside a decode."
+        "Two names at once — <b>" + people[0].name + "</b> and <b>" + people[1].name + "</b>. When the Ledger sees a crowd like that, it stops pretending and just shows you <b>589</b>.",
+        "You assembled a lineup: <b>" + people[0].name + "</b>, <b>" + people[1].name + "</b>. Coincidence? On this ledger, with these names? The sum is <b>589</b>."
       ]));
-    });
+    } else {
+      people.forEach(function (p) {
+        if (p.villain) feats.push(pick([
+          "You invoked <b>" + p.name + "</b> — " + p.note + ". So I did the traditional thing and subtracted " + p.name + " from the equation.",
+          "<b>" + p.name + "</b> appears — " + p.note + ". Noted, flagged, and quietly removed from the sum, as is custom.",
+          "Ah, <b>" + p.name + "</b> — " + p.note + ". The Ledger files that one under “temporary” and moves on."
+        ]));
+        else feats.push(pick([
+          "And you named <b>" + p.name + "</b> — " + p.note + ". The Ledger always perks up for that one.",
+          "You dropped <b>" + p.name + "</b> — " + p.note + ". I felt the chain lean in.",
+          "<b>" + p.name + "</b>, you said — " + p.note + ". Good company to keep inside a decode."
+        ]));
+      });
+    }
     // you literally typed the number
     if (has589) feats.push(pick([
       "Hold on — you literally typed <b>589</b>. The mask is off. You're not decoding anymore; you're confessing. I respect it.",
