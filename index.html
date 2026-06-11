@@ -502,93 +502,65 @@
   }
 
   /* ============================================================
-     BEARABLEGUY123 CHATBOT
+     BEARABLEGUY123 — docked host (his head decodes + talks)
      ============================================================ */
-  .bg-fab {
-    position: fixed; right: 16px; bottom: 16px; z-index: 30;
-    width: 58px; height: 58px; border-radius: 50%; cursor: pointer;
-    border: 1px solid rgba(37,245,154,0.5); background: rgba(3,12,9,0.9);
-    display: grid; place-items: center; padding: 0;
-    box-shadow: 0 8px 26px rgba(0,0,0,0.5), 0 0 24px rgba(37,245,154,0.25);
-    transition: transform .15s ease, box-shadow .2s ease;
+  .bg-pod {
+    position: fixed; right: 14px; bottom: 14px; z-index: 30;
+    display: none; flex-direction: column; align-items: flex-end; gap: 8px;
+    width: min(300px, calc(100vw - 28px));
   }
-  .bg-fab:hover { transform: scale(1.06); box-shadow: 0 8px 30px rgba(0,0,0,0.6), 0 0 32px rgba(37,245,154,0.45); }
-  .bg-fab-eye {
-    width: 26px; height: 16px; border-radius: 50%;
-    background: radial-gradient(circle at 50% 50%, var(--green) 0 22%, #06351f 24% 46%, transparent 52%);
-    box-shadow: 0 0 12px rgba(37,245,154,0.8);
-    animation: orbPulse 2.6s ease-in-out infinite;
+  .bg-pod.show { display: flex; }
+  .bg-bubble {
+    align-self: stretch; max-width: 100%;
+    background: rgba(4,12,10,0.96); border: 1px solid rgba(37,245,154,0.3);
+    border-radius: 14px; border-bottom-right-radius: 4px;
+    padding: 10px 13px; color: var(--ink); font-size: 13px; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-word;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.6), 0 0 28px rgba(37,245,154,0.1);
+    display: none;
   }
-  .bg-fab-tip {
-    position: absolute; right: 68px; white-space: nowrap;
-    background: rgba(3,12,9,0.95); border: 1px solid var(--line); color: var(--green);
-    font-size: 11px; letter-spacing: 1px; padding: 5px 9px; border-radius: 8px;
-    opacity: 0; transform: translateX(6px); transition: opacity .15s, transform .15s; pointer-events: none;
-  }
-  .bg-fab:hover .bg-fab-tip { opacity: 1; transform: translateX(0); }
-  .bg-fab.hidden { display: none; }
-
-  .bg-chat {
-    position: fixed; right: 16px; bottom: 16px; z-index: 31;
-    width: min(370px, calc(100vw - 32px)); height: min(540px, calc(100dvh - 32px));
-    display: none; flex-direction: column;
-    background: rgba(4,12,10,0.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
-    box-shadow: 0 24px 70px rgba(0,0,0,0.7), 0 0 50px rgba(37,245,154,0.1);
-  }
-  .bg-chat.open { display: flex; animation: kickout .35s cubic-bezier(.2,.9,.3,1.2); }
-  .bg-head {
-    display: flex; align-items: center; gap: 10px; padding: 11px 12px; flex: 0 0 auto;
-    border-bottom: 1px solid var(--line); background: linear-gradient(180deg, rgba(37,245,154,0.07), transparent);
-  }
+  .bg-bubble.show { display: block; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
+  .bg-head-win { position: relative; width: 86px; height: 86px; cursor: pointer; align-self: flex-end; }
   .bg-avatar {
-    position: relative; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; flex: 0 0 auto;
-    border: 1px solid rgba(37,245,154,0.5); background: rgba(2,12,8,0.8);
-    box-shadow: 0 0 0 0 rgba(37,245,154,0.4); transition: box-shadow .2s;
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    border: 2px solid rgba(37,245,154,0.55); background: rgba(2,12,8,0.85);
+    box-shadow: 0 8px 26px rgba(0,0,0,0.55); transition: box-shadow .2s, transform .15s;
   }
-  .bg-avatar video, .bg-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .bg-avatar.talking { box-shadow: 0 0 18px 2px rgba(37,245,154,0.7); }
-  /* fallback face when no video is set yet */
-  .bg-avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; }
+  .bg-head-win:hover .bg-avatar { transform: scale(1.05); }
+  .bg-avatar.talking { box-shadow: 0 8px 26px rgba(0,0,0,0.55), 0 0 22px 3px rgba(37,245,154,0.75); border-color: var(--green); }
+  .bg-avatar video, .bg-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* always-present fallback face (sits behind the video; shows if it fails) */
+  .bg-avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2,12,8,0.85); }
   .bg-avatar-fallback::before {
-    content: ""; width: 22px; height: 13px; border-radius: 50%;
+    content: ""; width: 34px; height: 20px; border-radius: 50%;
     background: radial-gradient(circle at 50% 50%, var(--green) 0 24%, #06351f 26% 48%, transparent 54%);
-    box-shadow: 0 0 10px rgba(37,245,154,0.7);
+    box-shadow: 0 0 12px rgba(37,245,154,0.7);
   }
   .bg-avatar.talking .bg-avatar-fallback::before { animation: orbSpin 0.9s linear infinite; }
-  .bg-id { flex: 1 1 auto; min-width: 0; }
-  .bg-name { color: var(--green); font-weight: 700; font-size: 13.5px; letter-spacing: .5px; }
-  .bg-status { color: var(--muted); font-size: 10.5px; letter-spacing: 1px; }
-  .bg-status::before { content: "● "; color: var(--green-dim); }
-  .bg-status.live::before { color: var(--green); }
-  .bg-close {
-    appearance: none; border: none; background: none; cursor: pointer; color: var(--muted);
-    font-size: 15px; padding: 4px 6px; border-radius: 8px; flex: 0 0 auto;
+  .bg-status-dot {
+    position: absolute; right: 3px; bottom: 6px; width: 12px; height: 12px; border-radius: 50%;
+    background: var(--green-dim); border: 2px solid #04120c; z-index: 2;
   }
-  .bg-close:hover { color: var(--ink); }
-  .bg-log {
-    flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px;
-    display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5;
+  .bg-status-dot.live { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .bg-name-tag {
+    position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%);
+    background: rgba(4,12,10,0.96); border: 1px solid var(--line); color: var(--green);
+    font-size: 9px; font-weight: 700; letter-spacing: 1.5px; padding: 2px 7px; border-radius: 999px; z-index: 3;
   }
-  .bg-log::-webkit-scrollbar { width: 7px; }
-  .bg-log::-webkit-scrollbar-thumb { background: rgba(37,245,154,0.25); border-radius: 8px; }
-  .bg-msg { max-width: 85%; padding: 8px 11px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
-  .bg-from { align-self: flex-start; background: rgba(37,245,154,0.10); border: 1px solid rgba(37,245,154,0.2); color: var(--ink); border-bottom-left-radius: 4px; }
-  .bg-you { align-self: flex-end; background: rgba(54,163,255,0.12); border: 1px solid rgba(54,163,255,0.25); color: var(--ink); border-bottom-right-radius: 4px; }
-  .bg-input-row { flex: 0 0 auto; display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+  .bg-ask { display: none; align-self: stretch; gap: 7px; }
+  .bg-ask.show { display: flex; }
   .bg-input {
-    flex: 1 1 auto; background: rgba(2,8,6,0.8); border: 1px solid var(--line); border-radius: 10px;
+    flex: 1 1 auto; background: rgba(2,8,6,0.9); border: 1px solid var(--line); border-radius: 10px;
     color: var(--ink); font-family: var(--mono); font-size: 13px; padding: 9px 11px; outline: none;
   }
   .bg-input:focus { border-color: var(--blue); box-shadow: 0 0 0 2px rgba(54,163,255,0.18); }
   .bg-send {
     flex: 0 0 auto; appearance: none; border: none; cursor: pointer; border-radius: 10px;
-    background: linear-gradient(90deg, var(--green), #6bffc0); color: #02140c; font-weight: 800;
-    padding: 0 14px; font-size: 13px;
+    background: linear-gradient(90deg, var(--green), #6bffc0); color: #02140c; font-weight: 800; padding: 0 13px;
   }
   .bg-send:active { transform: translateY(1px); }
   @media (prefers-reduced-motion: reduce) {
-    .bg-fab-eye, .bg-avatar.talking .bg-avatar-fallback::before { animation: none; }
+    .bg-avatar.talking .bg-avatar-fallback::before { animation: none; }
   }
 </style>
 </head>
@@ -691,23 +663,16 @@ or  a wendy's receipt"></textarea>
     </main>
   </div>
 
-  <!-- BearableGuy123 talking chatbot -->
-  <button class="bg-fab" id="bgFab" aria-label="Talk to BearableGuy123">
-    <span class="bg-fab-eye"></span>
-    <span class="bg-fab-tip">BearableGuy123</span>
-  </button>
-  <div class="bg-chat" id="bgChat" aria-hidden="true">
-    <div class="bg-head">
+  <!-- BearableGuy123 — the host who decodes for you -->
+  <div class="bg-pod" id="bgPod" aria-hidden="true">
+    <div class="bg-bubble" id="bgBubble"></div>
+    <div class="bg-head-win" id="bgHeadWin" role="button" tabindex="0" aria-label="BearableGuy123 — tap to ask">
       <span class="bg-avatar" id="bgAvatar"><span class="bg-avatar-fallback"></span></span>
-      <div class="bg-id">
-        <div class="bg-name">BearableGuy123</div>
-        <div class="bg-status" id="bgStatus">standing by</div>
-      </div>
-      <button class="bg-close" id="bgClose" aria-label="Close">✕</button>
+      <span class="bg-status-dot" id="bgStatus"></span>
+      <span class="bg-name-tag">BG123</span>
     </div>
-    <div class="bg-log" id="bgLog" aria-live="polite"></div>
-    <div class="bg-input-row">
-      <input id="bgInput" class="bg-input" type="text" placeholder="ask the prophet…" autocomplete="off" />
+    <div class="bg-ask" id="bgAsk">
+      <input id="bgInput" class="bg-input" type="text" placeholder="ask BearableGuy123…" autocomplete="off" />
       <button id="bgSend" class="bg-send" aria-label="Send">▶</button>
     </div>
   </div>
@@ -1593,6 +1558,8 @@ or  a wendy's receipt"></textarea>
       R.plain + "\nconfidence: " + conf +
       "  ·  peer-reviewed by the community\n" +
       "decoded with CODED — it always equals 589";
+
+    if (window.__bgOnDecode) window.__bgOnDecode(R);   // BearableGuy123 narrates it
   }
 
   function decode() {
@@ -1726,6 +1693,7 @@ or  a wendy's receipt"></textarea>
     if (splash.classList.contains("hidden")) return;
     splash.classList.add("hidden");
     setTimeout(function () { if (input) input.focus(); }, 350);
+    if (window.__bgActivate) window.__bgActivate();   // bring BearableGuy123 online
   }
   if (startBtn) startBtn.addEventListener("click", startApp);
   if (startActivate) startActivate.addEventListener("click", startApp);
@@ -1739,59 +1707,67 @@ or  a wendy's receipt"></textarea>
   var BG123_VIDEO_URL = "https://ipfs.filebase.io/ipfs/QmYATWoGweyqbkJPXkdqHbDMb5wWic3pbFrD3E2X2Jnqbz";  // talking-loop video
   var BG123_POSTER_URL = "";   // optional still image (the video's own first frame is used otherwise)
 
-  var bgFab = document.getElementById("bgFab");
-  var bgChat = document.getElementById("bgChat");
-  var bgClose = document.getElementById("bgClose");
-  var bgLog = document.getElementById("bgLog");
+  var bgPod = document.getElementById("bgPod");
+  var bgBubble = document.getElementById("bgBubble");
+  var bgHeadWin = document.getElementById("bgHeadWin");
+  var bgAvatar = document.getElementById("bgAvatar");
+  var bgStatus = document.getElementById("bgStatus");
+  var bgAsk = document.getElementById("bgAsk");
   var bgInput = document.getElementById("bgInput");
   var bgSend = document.getElementById("bgSend");
-  var bgStatus = document.getElementById("bgStatus");
-  var bgAvatar = document.getElementById("bgAvatar");
-  var bgVideo = null, bgGreeted = false;
+  var bgVideo = null, bgGreeted = false, bgHideTimer = null;
 
   function bgMountAvatar() {
-    if (!BG123_VIDEO_URL) return;   // keep the glowing fallback face until a URL is set
+    if (!BG123_VIDEO_URL) return;   // keep the fallback face
     var v = document.createElement("video");
     v.muted = true; v.loop = true; v.playsInline = true;
     v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("loop", "");
     v.setAttribute("preload", "auto");
     if (BG123_POSTER_URL) v.setAttribute("poster", BG123_POSTER_URL);
-    v.onerror = function () { /* leave the fallback face visible */ };
-    // prime the first frame so he shows his face at rest (then freeze)
+    // if the video can't load/play, drop it so the fallback face shows through
+    v.onerror = function () { if (v.parentNode) v.parentNode.removeChild(v); bgVideo = null; };
     v.addEventListener("loadeddata", function () {
       if (v._primed) return; v._primed = true;
       var p = v.play && v.play();
-      if (p && p.then) p.then(function () { setTimeout(function () { try { v.pause(); } catch (e) {} }, 60); }).catch(function () {});
+      if (p && p.then) p.then(function () { setTimeout(function () { try { v.pause(); } catch (e) {} }, 70); }).catch(function () {});
     });
     v.src = BG123_VIDEO_URL;
-    bgAvatar.innerHTML = ""; bgAvatar.appendChild(v);
+    bgAvatar.appendChild(v);          // sits OVER the fallback face
     bgVideo = v;
     try { v.load(); } catch (e) {}
   }
 
-  // the talking-head effect: play while speaking, pause (freeze) when silent
+  // talking-head effect: play while speaking, pause (freeze) when done
   function bgFace(on) {
     bgAvatar.classList.toggle("talking", on);
-    bgStatus.textContent = on ? "transmitting" : "standing by";
-    bgStatus.classList.toggle("live", on);
+    if (bgStatus) bgStatus.classList.toggle("live", on);
     if (bgVideo) {
       if (on) { var p = bgVideo.play && bgVideo.play(); if (p && p.catch) p.catch(function () {}); }
       else { try { bgVideo.pause(); } catch (e) {} }
     }
   }
+  // play a frame using a real user gesture (the activate tap)
+  function bgPrime() {
+    if (!bgVideo) return;
+    var p = bgVideo.play && bgVideo.play();
+    if (p && p.then) p.then(function () { setTimeout(function () { try { bgVideo.pause(); } catch (e) {} }, 90); }).catch(function () {});
+  }
 
-  function bgAdd(text, who) {
-    var b = document.createElement("div");
-    b.className = "bg-msg " + (who === "you" ? "bg-you" : "bg-from");
-    bgLog.appendChild(b);
-    if (who === "you") { b.textContent = text; bgLog.scrollTop = bgLog.scrollHeight; return; }
-    bgFace(true);                       // start "talking"
+  function bgSpeak(text) {
+    if (!bgPod.classList.contains("show")) return;
+    clearTimeout(bgHideTimer);
+    bgBubble.classList.add("show");
+    bgBubble.textContent = "";
+    bgFace(true);
     var i = 0;
     (function typ() {
       if (i <= text.length) {
-        b.textContent = text.slice(0, i); bgLog.scrollTop = bgLog.scrollHeight;
-        i++; setTimeout(typ, 22 + Math.random() * 45);
-      } else { bgFace(false); }         // stop -> pause the avatar
+        bgBubble.textContent = text.slice(0, i); i++;
+        setTimeout(typ, 22 + Math.random() * 42);
+      } else {
+        bgFace(false);
+        bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, 7000);
+      }
     })();
   }
 
@@ -1818,37 +1794,53 @@ or  a wendy's receipt"></textarea>
     return (Math.random() < 0.4 ? "tick… tick… " : "") + bits.slice(0, 2).join(" ");
   }
 
-  function bgOpen() {
-    bgChat.classList.add("open"); bgChat.setAttribute("aria-hidden", "false");
-    bgFab.classList.add("hidden");
+  // he narrates every decode from the main panel
+  function bgOnDecode(R) {
+    if (!bgPod.classList.contains("show")) return;
+    var n = (R && R.num) ? R.num : "589";
+    var lbl = (R && R.label) ? R.label.toLowerCase() : "the hidden value";
+    bgSpeak(pick([
+      "decoded. it reads " + n + ". it was always going to.",
+      "there — " + lbl + ". the number is " + n + ".",
+      "tick… tick… " + n + ". told you.",
+      "i ran it myself. " + n + ". don't act surprised.",
+      "the pattern held. " + n + "."
+    ]));
+  }
+
+  function bgActivate() {
+    bgPod.classList.add("show"); bgPod.setAttribute("aria-hidden", "false");
+    bgPrime();
     if (!bgGreeted) {
       bgGreeted = true;
       setTimeout(function () {
-        bgAdd(pick([
-          "tick… tick… you found the terminal. the others are still staring at the wrong number.",
-          "you're here. good. ask me anything — i only know one answer, but it's the right one.",
-          "i've been waiting since 2017. drop a word in. let's see what it's hiding."
-        ]), "bg");
-      }, 280);
+        bgSpeak(pick([
+          "tick… tick… you found the terminal. drop something in up top — i'll tell you what it really says.",
+          "i do the decoding around here. type anything, or tap my head to ask me direct. it's 589 either way.",
+          "i've been waiting since 2017. go on — feed it a word."
+        ]));
+      }, 650);
     }
-    setTimeout(function () { bgInput.focus(); }, 380);
   }
-  function bgCloseChat() {
-    bgChat.classList.remove("open"); bgChat.setAttribute("aria-hidden", "true");
-    bgFab.classList.remove("hidden");
-    if (bgVideo) { try { bgVideo.pause(); } catch (e) {} }
+  function bgToggleAsk() {
+    bgAsk.classList.toggle("show");
+    if (bgAsk.classList.contains("show")) setTimeout(function () { bgInput.focus(); }, 30);
   }
   function bgSendMsg() {
     var t = bgInput.value.trim(); if (!t) return;
-    bgAdd(t, "you"); bgInput.value = "";
-    setTimeout(function () { bgAdd(bgReply(t), "bg"); }, 320 + Math.random() * 240);
+    bgInput.value = "";
+    bgSpeak(bgReply(t));
   }
 
-  if (bgFab) bgFab.addEventListener("click", bgOpen);
-  if (bgClose) bgClose.addEventListener("click", bgCloseChat);
+  if (bgHeadWin) {
+    bgHeadWin.addEventListener("click", bgToggleAsk);
+    bgHeadWin.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bgToggleAsk(); } });
+  }
   if (bgSend) bgSend.addEventListener("click", bgSendMsg);
   if (bgInput) bgInput.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); bgSendMsg(); } });
   bgMountAvatar();
+  window.__bgOnDecode = bgOnDecode;   // let the decoder notify him
+  window.__bgActivate = bgActivate;
 })();
 </script>
 </body>
