@@ -192,7 +192,7 @@
   }
   textarea::placeholder { color: #6aa98d; }
 
-  .controls { display: flex; gap: 9px; flex: 0 0 auto; }
+  .controls { display: flex; gap: 9px; flex: 0 0 auto; flex-wrap: wrap; }
   button.decode {
     flex: 1 1 auto;
     appearance: none; border: none; cursor: pointer;
@@ -263,23 +263,43 @@
     100% { transform: translateY(0) scale(1); opacity: 1; }
   }
 
-  /* ---- red scanner beam (shown only while decoding) ---- */
+  /* ---- uploaded image preview (lives only in the browser) ---- */
+  .preview {
+    width: 100%; height: 100%;
+    display: none; align-items: center; justify-content: center;
+    padding: 12px; position: relative;
+  }
+  .preview.show { display: flex; }
+  .preview img {
+    max-width: 100%; max-height: 100%; object-fit: contain;
+    border-radius: 8px; border: 1px solid var(--line);
+    box-shadow: 0 0 26px rgba(0,0,0,0.55);
+  }
+
+  /* ---- red scanner beams that sweep the image (up/down + left/right) ---- */
   .scanner {
     position: absolute; inset: 0; z-index: 5;
     pointer-events: none; overflow: hidden; border-radius: 12px;
     display: none; background: rgba(40,0,6,0.10);
   }
   .scanner.on { display: block; }
-  .scanner .beam {
+  .scanner .beam-h {
     position: absolute; left: -2%; right: -2%; height: 3px; top: 0;
     background: linear-gradient(90deg,
       transparent 0%, rgba(255,93,115,0.15) 12%,
       #ff4d63 46%, #ff7e90 50%, #ff4d63 54%,
       rgba(255,93,115,0.15) 88%, transparent 100%);
-    box-shadow:
-      0 0 16px 3px rgba(255,45,69,0.85),
-      0 0 42px 10px rgba(255,45,69,0.40);
-    animation: scanSweep 1.15s ease-in-out infinite alternate;
+    box-shadow: 0 0 16px 3px rgba(255,45,69,0.85), 0 0 42px 10px rgba(255,45,69,0.40);
+    animation: scanSweepY 1.15s ease-in-out infinite alternate;
+  }
+  .scanner .beam-v {
+    position: absolute; top: -2%; bottom: -2%; width: 3px; left: 0;
+    background: linear-gradient(180deg,
+      transparent 0%, rgba(255,93,115,0.15) 12%,
+      #ff4d63 46%, #ff7e90 50%, #ff4d63 54%,
+      rgba(255,93,115,0.15) 88%, transparent 100%);
+    box-shadow: 0 0 16px 3px rgba(255,45,69,0.7), 0 0 42px 10px rgba(255,45,69,0.30);
+    animation: scanSweepX 0.95s ease-in-out infinite alternate;
   }
   .scanner .scanner-label {
     position: absolute; top: 8px; right: 12px;
@@ -287,10 +307,8 @@
     text-shadow: 0 0 10px rgba(255,45,69,0.8);
     animation: scanBlink 0.9s steps(1) infinite;
   }
-  @keyframes scanSweep {
-    from { top: 5%; }
-    to   { top: 95%; }
-  }
+  @keyframes scanSweepY { from { top: 5%; }  to { top: 95%; } }
+  @keyframes scanSweepX { from { left: 5%; } to { left: 95%; } }
   @keyframes scanBlink { 50% { opacity: 0.25; } }
 
   .eyebrow { font-size: 10.5px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
@@ -363,7 +381,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .logo, .number, .bar .live::before, textarea,
-    .scanner .beam, .scanner .scanner-label { animation: none; }
+    .scanner .beam-h, .scanner .beam-v, .scanner .scanner-label { animation: none; }
   }
 </style>
 </head>
@@ -394,9 +412,11 @@ or  a wendy's receipt"></textarea>
 
         <div class="controls">
           <button class="decode" id="decodeBtn">DECODE</button>
+          <button class="ghost" id="imageBtn" title="Decode an image">🖼️ Image</button>
           <button class="ghost" id="randomBtn" title="Decode something random">🎲</button>
           <button class="ghost" id="clearBtn">Clear</button>
         </div>
+        <input type="file" id="imgInput" accept="image/*" hidden />
 
         <div class="output">
           <div class="hint" id="hint">
@@ -423,9 +443,15 @@ or  a wendy's receipt"></textarea>
             </div>
           </section>
 
-          <!-- red scanner that sweeps while decoding -->
+          <!-- uploaded image (stays on your device — nothing is sent anywhere) -->
+          <div class="preview" id="preview">
+            <img id="previewImg" alt="image being scanned" />
+          </div>
+
+          <!-- red scanner that sweeps the image, both directions -->
           <div class="scanner" id="scanner" aria-hidden="true">
-            <div class="beam"></div>
+            <div class="beam-h"></div>
+            <div class="beam-v"></div>
             <div class="scanner-label">SCANNING</div>
           </div>
         </div>
@@ -716,9 +742,13 @@ or  a wendy's receipt"></textarea>
      ============================================================ */
   var input = document.getElementById("input");
   var decodeBtn = document.getElementById("decodeBtn");
+  var imageBtn = document.getElementById("imageBtn");
+  var imgInput = document.getElementById("imgInput");
   var randomBtn = document.getElementById("randomBtn");
   var clearBtn = document.getElementById("clearBtn");
   var hint = document.getElementById("hint");
+  var preview = document.getElementById("preview");
+  var previewImg = document.getElementById("previewImg");
   var scanner = document.getElementById("scanner");
   var terminal = document.getElementById("terminal");
   var result = document.getElementById("result");
@@ -731,7 +761,7 @@ or  a wendy's receipt"></textarea>
   var againBtn = document.getElementById("againBtn");
   var toast = document.getElementById("toast");
 
-  var running = false, lastShareText = "";
+  var running = false, lastShareText = "", lastRun = null;
   function pick(a) { return a[(Math.random() * a.length) | 0]; }
   function stripTags(s) { return s.replace(/<[^>]*>/g, ""); }
   function truncate(s, n) { s = s.replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
@@ -745,9 +775,9 @@ or  a wendy's receipt"></textarea>
   function runAnalysis(text, done) {
     hint.style.display = "none";
     result.classList.remove("show");
+    preview.classList.remove("show");
     terminal.classList.add("show");
     terminal.innerHTML = "";
-    if (!reduce) scanner.classList.add("on");   // red beam sweeps while reading
     var steps = ANALYSIS_STEPS.slice(), i = 0;
     (function next() {
       var prev = terminal.querySelector(".cursor-line");
@@ -811,6 +841,7 @@ or  a wendy's receipt"></textarea>
 
     scanner.classList.remove("on");   // beam off — result kicks out
     terminal.classList.remove("show");
+    preview.classList.remove("show");
     result.classList.add("show");
     result.scrollTop = 0;
     playNumber(lore.seq);
@@ -830,6 +861,7 @@ or  a wendy's receipt"></textarea>
       input.placeholder = "you have to put SOMETHING in. that's the whole app.";
       return;
     }
+    lastRun = decode;
     running = true;
     decodeBtn.disabled = true;
     decodeBtn.textContent = "DECODING";
@@ -841,14 +873,48 @@ or  a wendy's receipt"></textarea>
     });
   }
 
+  // Decode an uploaded image. The file never leaves the browser — it's read
+  // locally and shown on screen while the red beams "scan" it. Then 589.
+  function decodeImage(src, name) {
+    if (running) return;
+    lastRun = function () { decodeImage(src, name); };
+    running = true;
+    decodeBtn.disabled = true;
+    decodeBtn.textContent = "SCANNING";
+    hint.style.display = "none";
+    result.classList.remove("show");
+    terminal.classList.remove("show"); terminal.innerHTML = "";
+    previewImg.src = src;
+    preview.classList.add("show");
+    if (!reduce) scanner.classList.add("on");
+    var dur = reduce ? 300 : 2600;
+    setTimeout(function () {
+      reveal("🖼 " + (name || "image") + " — scanned");
+      running = false;
+      decodeBtn.disabled = false;
+      decodeBtn.textContent = "DECODE";
+    }, dur);
+  }
+
   decodeBtn.addEventListener("click", decode);
+  imageBtn.addEventListener("click", function () { imgInput.click(); });
+  imgInput.addEventListener("change", function () {
+    var f = imgInput.files && imgInput.files[0];
+    if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { decodeImage(rd.result, f.name); };
+    rd.readAsDataURL(f);
+    imgInput.value = "";   // let the same file be picked again
+  });
   randomBtn.addEventListener("click", function () { input.value = pick(SAMPLES); decode(); });
-  againBtn.addEventListener("click", decode);
+  againBtn.addEventListener("click", function () { (lastRun || decode)(); });
   clearBtn.addEventListener("click", function () {
     input.value = "";
+    lastRun = null;
     scanner.classList.remove("on");
     clearNumTimers(); resultNumber.classList.remove("counting", "bump");
     terminal.classList.remove("show"); terminal.innerHTML = "";
+    preview.classList.remove("show"); previewImg.removeAttribute("src");
     result.classList.remove("show");
     hint.style.display = "";
     input.focus();
