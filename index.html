@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="theme-color" content="#02060b" />
+<title>CODED — It always means something.</title>
+<meta name="description" content="Drop in anything. CODED finds the hidden pattern. It always equals 589." />
+<style>
+  :root {
+    --bg: #02060b;
+    --ink: #e9fff4;
+    --muted: #6fae8e;
+    --green: #25f59a;
+    --green-dim: #0f7d52;
+    --blue: #36a3ff;
+    --gold: #ffd24a;
+    --danger: #ff5d73;
+    --line: rgba(37,245,154,0.16);
+    --glass: rgba(6,18,14,0.62);
+    --mono: "SFMono-Regular", "JetBrains Mono", "Fira Code", ui-monospace, Consolas, Menlo, monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--mono);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;            /* page never scrolls */
+    overscroll-behavior: none;
+  }
+
+  /* ---- Matrix rain ---- */
+  #matrix {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    display: block;
+  }
+  /* vignette + readability veil over the rain */
+  .veil {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 0%, rgba(54,163,255,0.10), transparent 55%),
+      radial-gradient(100% 80% at 50% 100%, rgba(37,245,154,0.10), transparent 60%),
+      radial-gradient(75% 60% at 50% 45%, rgba(2,6,11,0.35), rgba(2,6,11,0.85) 100%);
+  }
+  /* subtle CRT scanlines */
+  .scan {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0.35;
+    background: repeating-linear-gradient(
+      to bottom, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,0,0,0.18) 3px);
+    mix-blend-mode: multiply;
+  }
+
+  /* ---- Layout: snap to viewport, flex column ---- */
+  .stage {
+    position: relative;
+    z-index: 3;
+    height: 100dvh;
+    height: 100vh;             /* fallback */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(10px, 2.4vh, 22px) clamp(10px, 3vw, 24px);
+  }
+
+  .console {
+    width: min(660px, 100%);
+    height: 100%;
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--glass);
+    backdrop-filter: blur(7px) saturate(1.1);
+    -webkit-backdrop-filter: blur(7px) saturate(1.1);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow:
+      0 0 0 1px rgba(0,0,0,0.4),
+      0 24px 70px rgba(0,0,0,0.6),
+      0 0 60px rgba(37,245,154,0.10),
+      inset 0 1px 0 rgba(255,255,255,0.04);
+    overflow: hidden;
+  }
+
+  /* titlebar */
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(37,245,154,0.06), transparent);
+    flex: 0 0 auto;
+  }
+  .dot { width: 11px; height: 11px; border-radius: 50%; opacity: .9; }
+  .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+  .bar .path {
+    margin-left: 8px; color: var(--muted); font-size: 12px; letter-spacing: .5px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .bar .live {
+    margin-left: auto; color: var(--green); font-size: 11px; letter-spacing: 1.5px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .bar .live::before {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--green); box-shadow: 0 0 10px var(--green);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity:1; transform: scale(1);} 50%{opacity:.35; transform: scale(.7);} }
+
+  /* body of console: header + input + output (flex fill) */
+  .body {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(12px, 2.2vh, 20px);
+    gap: clamp(10px, 1.6vh, 16px);
+  }
+
+  header { text-align: center; flex: 0 0 auto; }
+  .logo {
+    font-weight: 800;
+    font-size: clamp(30px, 7vw, 50px);
+    letter-spacing: clamp(8px, 3vw, 16px);
+    margin: 0;
+    padding-left: 0.4em;
+    color: var(--green);
+    text-shadow:
+      0 0 6px rgba(37,245,154,0.9),
+      0 0 22px rgba(37,245,154,0.55),
+      0 0 50px rgba(37,245,154,0.30);
+    animation: flicker 5s infinite steps(1);
+  }
+  @keyframes flicker {
+    0%, 92%, 100% { opacity: 1; }
+    93% { opacity: .55; } 94% { opacity: 1; } 96% { opacity: .7; } 97% { opacity: 1; }
+  }
+  .tagline { color: var(--muted); font-size: clamp(11px, 2.6vw, 13px); margin-top: 6px; }
+  .tagline .cur { color: var(--green); animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  .field-label {
+    display: block; font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 6px;
+  }
+  textarea {
+    width: 100%;
+    height: clamp(58px, 11vh, 96px);
+    resize: none;
+    background: rgba(2,8,6,0.7);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 14.5px;
+    line-height: 1.45;
+    padding: 11px 13px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  textarea:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(54,163,255,0.18), 0 0 24px rgba(54,163,255,0.18);
+  }
+  textarea::placeholder { color: #3f6f57; }
+
+  .controls { display: flex; gap: 9px; flex: 0 0 auto; }
+  button.decode {
+    flex: 1 1 auto;
+    appearance: none; border: none; cursor: pointer;
+    font-family: var(--mono); font-weight: 800; font-size: 15px; letter-spacing: 3px;
+    color: #02140c; padding: 13px 16px; border-radius: 11px;
+    background: linear-gradient(90deg, var(--green), #6bffc0);
+    box-shadow: 0 8px 22px rgba(37,245,154,0.35), 0 0 0 1px rgba(37,245,154,0.5) inset;
+    transition: transform .08s, filter .15s;
+  }
+  button.decode:hover { filter: brightness(1.07); }
+  button.decode:active { transform: translateY(1px); }
+  button.decode:disabled { opacity: .6; cursor: not-allowed; }
+  button.ghost {
+    appearance: none; cursor: pointer; font-family: var(--mono); font-size: 13px;
+    color: var(--muted); background: rgba(255,255,255,0.02);
+    border: 1px solid var(--line); border-radius: 11px; padding: 12px 13px;
+    transition: color .15s, border-color .15s, box-shadow .15s; white-space: nowrap;
+  }
+  button.ghost:hover { color: var(--ink); border-color: var(--blue); box-shadow: 0 0 16px rgba(54,163,255,0.15); }
+
+  /* output region fills remaining height; ONLY this can scroll, never the page */
+  .output {
+    flex: 1 1 auto;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(1,5,4,0.72);
+    overflow: hidden;
+    display: flex;
+    position: relative;
+  }
+
+  .terminal {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 12.5px; line-height: 1.7; color: var(--green);
+    overflow-y: auto;
+    display: none;
+  }
+  .terminal.show { display: block; }
+  .terminal .line { white-space: pre-wrap; word-break: break-word; }
+  .terminal .dim { color: var(--green-dim); }
+  .terminal .warn { color: var(--gold); }
+  .cursor-line::after { content: "▋"; color: var(--green); animation: blink 1s steps(1) infinite; }
+
+  /* idle hint */
+  .hint {
+    margin: auto; text-align: center; color: #2f6650; font-size: 12.5px;
+    padding: 18px; line-height: 1.7;
+  }
+  .hint .big { color: var(--green-dim); font-size: 14px; display:block; margin-bottom: 4px; }
+
+  /* result */
+  .result {
+    width: 100%;
+    padding: clamp(10px, 2vh, 18px);
+    overflow-y: auto;
+    display: none;
+    text-align: center;
+    animation: pop .4s cubic-bezier(.2,.9,.3,1.35);
+  }
+  .result.show { display: block; }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .eyebrow { font-size: 10.5px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+  .number {
+    font-weight: 800;
+    font-size: clamp(54px, 15vh, 104px);
+    line-height: 0.95;
+    margin: 6px 0 2px;
+    color: var(--gold);
+    text-shadow: 0 0 14px rgba(255,210,74,0.7), 0 0 40px rgba(255,210,74,0.35);
+    animation: glowpulse 2.4s ease-in-out infinite;
+  }
+  @keyframes glowpulse {
+    50% { text-shadow: 0 0 22px rgba(255,210,74,0.95), 0 0 60px rgba(255,210,74,0.5); }
+  }
+  .number-label { font-size: 12.5px; color: var(--blue); letter-spacing: 1.5px; }
+  .interpretation { margin: 12px auto 0; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
+  .interpretation b { color: var(--gold); }
+
+  .meta { margin-top: 12px; display: flex; gap: 7px; flex-wrap: wrap; justify-content: center; }
+  .badge {
+    font-size: 10px; letter-spacing: .8px; padding: 5px 9px; border-radius: 999px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .badge.green { color: var(--green); border-color: rgba(37,245,154,0.4); }
+  .badge.blue  { color: var(--blue);  border-color: rgba(54,163,255,0.4); }
+  .badge.gold  { color: var(--gold);  border-color: rgba(255,210,74,0.4); }
+
+  .proof {
+    margin: 12px 0 0; font-size: clamp(8.5px, 2.5vw, 11px); color: var(--green-dim);
+    background: rgba(1,6,4,0.9); border: 1px solid var(--line); border-radius: 10px;
+    padding: 11px 12px; line-height: 1.5; text-align: left;
+    white-space: pre; overflow-x: auto; overflow-y: hidden;
+    font-family: var(--mono); text-shadow: 0 0 6px rgba(37,245,154,0.25);
+  }
+  .proof::-webkit-scrollbar { height: 7px; }
+  .proof::-webkit-scrollbar-thumb { background: rgba(37,245,154,0.25); border-radius: 8px; }
+
+  .result-actions { margin-top: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+  footer {
+    flex: 0 0 auto; text-align: center; color: #2c5947; font-size: 10.5px;
+    padding: 8px 12px; border-top: 1px solid var(--line); line-height: 1.5;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(16px);
+    z-index: 9; background: var(--green); color: #02140c; font-weight: 700; font-size: 12.5px;
+    padding: 9px 15px; border-radius: 10px; opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* scrollbars inside console */
+  .terminal::-webkit-scrollbar, .result::-webkit-scrollbar { width: 8px; }
+  .terminal::-webkit-scrollbar-thumb, .result::-webkit-scrollbar-thumb {
+    background: rgba(37,245,154,0.25); border-radius: 8px;
+  }
+
+  /* very short screens: trim spacing so it still fits */
+  @media (max-height: 560px) {
+    .tagline { display: none; }
+    textarea { height: 48px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .logo, .number, .bar .live::before { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <canvas id="matrix"></canvas>
+  <div class="veil"></div>
+  <div class="scan"></div>
+
+  <div class="stage">
+    <main class="console">
+      <div class="bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="path">~/ledger/decoder — coded.sh</span>
+        <span class="live">DECRYPTING</span>
+      </div>
+
+      <div class="body">
+        <header>
+          <h1 class="logo">CODED</h1>
+          <div class="tagline">decrypting the ledger of reality<span class="cur">_</span></div>
+        </header>
+
+        <div>
+          <label class="field-label" for="input">Drop in anything — a name, a tweet, a grocery list</label>
+          <textarea id="input" placeholder="e.g.  David Schwartz said gm
+or  a wendy's receipt"></textarea>
+        </div>
+
+        <div class="controls">
+          <button class="decode" id="decodeBtn">DECODE</button>
+          <button class="ghost" id="randomBtn" title="Decode something random">🎲</button>
+          <button class="ghost" id="clearBtn">Clear</button>
+        </div>
+
+        <div class="output">
+          <div class="hint" id="hint">
+            <span class="big">// awaiting input</span>
+            paste anything above and hit DECODE.<br>the pattern is always there.
+          </div>
+
+          <div class="terminal" id="terminal" aria-live="polite"></div>
+
+          <section class="result" id="result">
+            <div class="eyebrow">HIDDEN VALUE DETECTED</div>
+            <div class="number" id="resultNumber">589</div>
+            <div class="number-label" id="resultNumberLabel">THE NUMBER</div>
+            <div class="interpretation" id="interpretation"></div>
+            <div class="meta">
+              <span class="badge green" id="confBadge">CONFIDENCE: 100%</span>
+              <span class="badge blue">PEER-REVIEWED BY THE COMMUNITY</span>
+              <span class="badge gold">NOT FINANCIAL ADVICE</span>
+            </div>
+            <pre class="proof" id="proof"></pre>
+            <div class="result-actions">
+              <button class="ghost" id="copyBtn">📋 Copy proof</button>
+              <button class="ghost" id="againBtn">↻ Again</button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <footer>CODED is a parody. The patterns are not real. Neither is the certainty.</footer>
+    </main>
+  </div>
+
+  <div class="toast" id="toast">copied to clipboard</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     MATRIX RAIN
+     ============================================================ */
+  var canvas = document.getElementById("matrix");
+  var ctx = canvas.getContext("2d");
+  var GLYPHS = "アイウエオカキクケコサシスセソタチツテトナニヌネノﾊﾋﾌﾍﾎ0123456789XRP589$".split("");
+  var fontSize, columns, drops, dpr;
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function sizeMatrix() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + "px";
+    canvas.style.height = window.innerHeight + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fontSize = window.innerWidth < 520 ? 14 : 16;
+    columns = Math.ceil(window.innerWidth / fontSize);
+    drops = new Array(columns);
+    for (var i = 0; i < columns; i++) drops[i] = Math.random() * -50;
+  }
+
+  function drawMatrix() {
+    // translucent black to create trails
+    ctx.fillStyle = "rgba(2,6,11,0.085)";
+    ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    ctx.font = fontSize + "px " + "monospace";
+    for (var i = 0; i < columns; i++) {
+      var ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      var x = i * fontSize;
+      var y = drops[i] * fontSize;
+      // lead glyph brighter
+      if (Math.random() > 0.975) ctx.fillStyle = "rgba(220,255,240,0.95)";
+      else ctx.fillStyle = "rgba(37,245,154," + (0.5 + Math.random() * 0.4).toFixed(2) + ")";
+      ctx.fillText(ch, x, y);
+      if (y > window.innerHeight && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 1;
+    }
+  }
+
+  var rafId = null, last = 0;
+  function loop(t) {
+    rafId = requestAnimationFrame(loop);
+    if (t - last < 55) return;     // ~18fps, easy on battery, still "raining"
+    last = t;
+    drawMatrix();
+  }
+
+  sizeMatrix();
+  if (reduce) {
+    // static-ish: one pass, no animation
+    ctx.fillStyle = "#02060b"; ctx.fillRect(0, 0, window.innerWidth, window.innerHeight);
+    drawMatrix();
+  } else {
+    rafId = requestAnimationFrame(loop);
+  }
+  var rsz;
+  window.addEventListener("resize", function () {
+    clearTimeout(rsz); rsz = setTimeout(sizeMatrix, 150);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { if (rafId) cancelAnimationFrame(rafId); rafId = null; }
+    else if (!reduce && !rafId) { rafId = requestAnimationFrame(loop); }
+  });
+
+  /* ============================================================
+     THE LORE — it "always equals 589" (heavily weighted).
+     ============================================================ */
+  var LORE = [
+    // ---- 589: the famous price-target meme (heavily weighted) ----
+    { display: "589", label: "THE PRICE TARGET", target: 589,
+      seal: "the only number that was ever coming", lines: [
+      "Decoded value resolves to <b>589</b> — the only number that matters.",
+      "The text was never about the text. It was always about <b>$589</b>.",
+      "Reduced, folded, and ledger-aligned: <b>589</b>. Coincidence? On this ledger? No.",
+      "BearableGuy123 drew this in 2017. You're only seeing it now." ] },
+    { display: "589", label: "THE PRICE TARGET", target: 589,
+      seal: "the escrow confirmed it, then went quiet", lines: [
+      "After cross-referencing 3 ledgers and one (1) gut feeling: <b>589</b>.",
+      "The escrow whispered back. It said <b>589</b>.",
+      "This message was a seed phrase for the price: <b>$589</b>, obviously." ] },
+    // ---- supply / mechanics ----
+    { display: "100B", label: "THE FIXED SUPPLY", target: 100000000000,
+      seal: "100,000,000,000 — minted once, never again", lines: [
+      "It maps cleanly to <b>100,000,000,000</b> — the fixed supply. You're welcome.",
+      "Every character points back to the supply cap: <b>100B</b>. The text knew.",
+      "Folded twice and you get <b>100B</b>. The supply is the message." ] },
+    { display: "3–5s", label: "THE LEDGER CLOSE", target: 35,
+      seal: "every 3–5 seconds, another ledger closes", lines: [
+      "Resolves to the sacred <b>3–5 second</b> ledger close. Time itself is bullish.",
+      "The cadence is unmistakable: <b>3 to 5 seconds</b>. Settlement was foretold.",
+      "Hidden rhythm detected — <b>every 3–5 seconds</b>, the truth closes another ledger." ] },
+    { display: "XRP", label: "IT WAS XRP ALL ALONG", target: 250,
+      seal: "88 + 82 + 80  (ASCII  X · R · P)", lines: [
+      "Strip the noise and what remains is <b>XRP</b>. It was always XRP.",
+      "The ASCII triple lands on <b>X·R·P</b>. The acrostic agrees. The vibes agree.",
+      "We followed the pattern to a door. Behind the door: <b>XRP</b>." ] },
+    { display: "1746", label: "THE LEDGER INDEX", target: 1746,
+      seal: "ledger #1746 — notarized by the universe", lines: [
+      "Aligns to ledger index <b>#1746</b>. Look it up. Or don't. The pattern stands.",
+      "A specific ledger was referenced: <b>1746</b>. We will not be explaining further." ] },
+    // ---- deeper XRPL trivia (the stuff they don't know yet) ----
+    { display: "32570", label: "THE GENESIS LEDGER", target: 32570,
+      seal: "ledger #32570 — the first one that survived", lines: [
+      "Points straight at <b>ledger #32570</b> — the oldest one that still exists.",
+      "The first 32,569 ledgers were lost in 2012. The text remembers them. It chose <b>32570</b>.",
+      "It begins where the chain begins: <b>#32570</b>. Genesis was never zero." ] },
+    { display: "55B", label: "THE ESCROW", target: 55000000000,
+      seal: "55,000,000,000 locked · 1B freed each month", lines: [
+      "Decodes to <b>55,000,000,000</b> — the escrow. One billion unlocks monthly. The text counts down with it.",
+      "The vault holds <b>55B</b>. The message holds the key. We are not saying which key.",
+      "It maps to the escrow release schedule. <b>55B</b>. Patience is a position." ] },
+    { display: "20022", label: "ISO 20022 · THE STANDARD", target: 20022,
+      seal: "ISO 20022 — the rails everyone migrates onto", lines: [
+      "Resolves to <b>ISO 20022</b>. The standard. The messaging format the banks all move to. Coincidence?",
+      "Every glyph routes to <b>20022</b>. When they migrate, you'll remember this decode.",
+      "The compliant ones already see it: <b>ISO 20022</b>. The text was compliant the whole time." ] },
+    { display: "1M", label: "IT WAS ALWAYS DROPS", target: 1000000,
+      seal: "1 XRP = 1,000,000 drops", lines: [
+      "Folds to <b>1,000,000</b> — one XRP measured in drops. You were thinking in the wrong unit.",
+      "The text was denominated in <b>drops</b> all along: <b>1,000,000</b> to the whole.",
+      "Hidden unit detected: <b>drops</b>. The real number is <b>1,000,000</b>×bigger than you think." ] },
+    { display: "7·13", label: "THE RULING", target: 713,
+      seal: "07·13 — 'XRP is not, in itself, a security'", lines: [
+      "Lands on <b>July 13</b>. The day a judge wrote the sentence the space had memorized.",
+      "Date-stamped <b>07·13</b>. The ruling. The text filed it for you.",
+      "It resolves to <b>7/13</b> — programmatic, your honor. The pattern rests its case." ] },
+    { display: "42", label: "THE QFS", target: 42,
+      seal: "Q+F+S = 17 + 6 + 19 = 42 — the answer", lines: [
+      "Q, F, S sum to <b>42</b> — the Quantum Financial System and the answer to everything, simultaneously.",
+      "The system that does not officially exist resolves to <b>42</b>. Make of that what you will.",
+      "Decoded to <b>QFS = 42</b>. We are legally required to say this is a joke. The number is not." ] },
+    { display: "1", label: "THE RESERVE", target: 1,
+      seal: "base reserve: 20 → 10 → 1 XRP", lines: [
+      "It all reduces to <b>1</b> — the base reserve, after they dropped it 20 → 10 → 1.",
+      "Everything collapses to a single unit: <b>1 XRP</b>. The cost of simply existing on-ledger.",
+      "The reserve fell to <b>1</b>. So did your decode. Alignment confirmed." ] },
+    { display: "2012", label: "THE GENESIS YEAR", target: 2012,
+      seal: "2012 — the year the Ledger opened", lines: [
+      "Resolves to <b>2012</b> — the year the Ledger first closed a block and never stopped.",
+      "The origin year surfaces: <b>2012</b>. It was running before you were watching.",
+      "Time-stamped <b>2012</b>. The text is older than your interest in it." ] },
+    { display: "$10K", label: "THE MOON TARGET", target: 10000,
+      seal: "$10,000 — 'when, not if' (anonymous)", lines: [
+      "The conservative read is <b>$10,000</b>. The text declined to elaborate further.",
+      "It aligns to <b>$10K</b> — a number described in the literature as 'FUD, honestly'.",
+      "Decoded ceiling: <b>$10,000</b>. When, not if. The pattern insists." ] },
+    { display: "φ", label: "THE GOLDEN RATIO", target: 1618,
+      seal: "φ — the Ripple Constant was inside the text", lines: [
+      "It folds back into <b>φ = 1.618</b> — the Ripple Constant was hidden in your words the whole time.",
+      "The ratio reveals itself: <b>1.618</b>. You typed the golden mean without knowing.",
+      "Self-referential resolution: the constant we multiplied by <b>was the answer</b>." ] },
+    { display: "1500", label: "THE THROUGHPUT", target: 1500,
+      seal: "≈1,500 settled transactions per second", lines: [
+      "Throughput signature detected: <b>~1,500 TPS</b>. The text settles faster than you can doubt it.",
+      "It clocks in at <b>1,500</b> — transactions per second, final, no take-backs.",
+      "Resolves to the throughput ceiling: <b>1,500/s</b>. Speed was the message." ] },
+    { display: "45B", label: "THE SPARK SNAPSHOT", target: 45000000000,
+      seal: "the Flare / Spark airdrop — 1 : 1", lines: [
+      "Maps to the <b>45,000,000,000</b> Spark snapshot. You were eligible and didn't even type a wallet.",
+      "It points to the <b>1:1</b> Flare airdrop. The text claims it on your behalf.",
+      "Decoded to the snapshot: <b>45B</b>. Somewhere, a counter incremented." ] }
+  ];
+  // 589 stays dominant; everything else rotates in for variety.
+  var WEIGHTED = [0,0,0,0,0,0,1,1,1,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17];
+
+  var ANALYSIS_STEPS = [
+    "initializing gematria engine v5.8.9 ...",
+    "stripping whitespace, ego, and FUD ...",
+    "mapping glyphs → ordinal values ...",
+    "applying the Ripple Constant (× 1.618) ...",
+    "cross-referencing against 47,000 ledgers ...",
+    "folding digits until they confess ...",
+    "removing one number we didn't like ...",
+    "consulting the escrow ...",
+    "verifying with community (4,000,000 nodes) ...",
+    "pattern locked. it is not a coincidence."
+  ];
+
+  var SAMPLES = [
+    "David Schwartz said gm",
+    "My ex said she needed space",
+    "the wifi password is hunter2",
+    "Costco closes at 8:30 on Sundays",
+    "ribbit",
+    "Brad Garlinghouse cleared his throat",
+    "I'm just here for the technology",
+    "a single emoji: 🐸",
+    "the terms and conditions of my gym membership",
+    "good morning frens, today is the day"
+  ];
+
+  function commas(n) {
+    var neg = n < 0; n = Math.abs(Math.round(n));
+    var s = String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg ? "−" : "") + s;
+  }
+  function digitRoot(n) { n = Math.abs(Math.round(n)); return n === 0 ? 0 : 1 + ((n - 1) % 9); }
+  function fnvHex(str) {
+    var h = 0x811c9dc5 >>> 0;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8).toUpperCase();
+  }
+  function metrics(text) {
+    var G = 0, L = 0, D = 0, V = 0, C = 0, N = 0, vw = "aeiou";
+    for (var i = 0; i < text.length; i++) {
+      var c = text.charCodeAt(i);
+      if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) {
+        G += (c | 32) - 96; L++; N++;
+        if (vw.indexOf(String.fromCharCode(c | 32)) >= 0) V++; else C++;
+      } else if (c >= 48 && c <= 57) { G += (c - 48); D++; N++; }
+    }
+    var W = (text.trim().match(/\S+/g) || []).length;
+    return { G: G || 1, L: L, D: D, V: V, C: C, N: N || 1, W: W || 1 };
+  }
+  function pad(s, n) { s = String(s); while (s.length < n) s += " "; return s; }
+
+  // The certificate looks heavy, but every line is REAL arithmetic except Λ,
+  // the "ledger-alignment constant" — reverse-derived so the final sum lands
+  // exactly on the target. Add it up yourself: it checks out. That's the bit.
+  function certificate(text, lore) {
+    var m = metrics(text), phi = 1.61803398875;
+    var T1 = Math.round(m.G * phi);   // golden projection
+    var T2 = m.V * m.V - m.C;         // vowel-tension tensor
+    var R  = digitRoot(m.G);          // word-root harmonic
+    var T3 = m.W * R;
+    var lam = lore.target - (T1 + T2 + T3);   // the fudge that makes it balance
+    var fp = fnvHex(text);
+    var bar = "──────────────────────────────────────────────";
+    var out = [];
+    out.push("╔══════════════════════════════════════════════╗");
+    out.push("║    C O D E D   ·   DECRYPTION CERTIFICATE     ║");
+    out.push("╚══════════════════════════════════════════════╝");
+    out.push('INPUT       "' + truncate(text, 38) + '"');
+    out.push("FINGERPRINT 0x" + fp + "   ·   SHA-589 (trunc.)");
+    out.push("");
+    out.push("§1  ordinal gematria");
+    out.push("    " + pad("G = Σ ord(cᵢ)", 28) + "= " + commas(m.G));
+    out.push("§2  lexical metrics");
+    out.push("    N=" + m.N + "  L=" + m.L + "  D=" + m.D + "  V=" + m.V + "  C=" + m.C + "  W=" + m.W);
+    out.push("§3  golden projection    φ = 1.61803398875");
+    out.push("    " + pad("T₁ = ⌊G · φ⌉", 28) + "= " + commas(T1));
+    out.push("§4  vowel-tension tensor");
+    out.push("    " + pad("T₂ = V² − C", 28) + "= " + commas(T2));
+    out.push("§5  word-root harmonic   R = ζ(G) = " + R);
+    out.push("    " + pad("T₃ = W · R", 28) + "= " + commas(T3));
+    out.push("§6  ledger alignment     (genesis #32570)");
+    out.push("    " + pad("Λ ≡ ⌊32570 ÷ φ³⌉ ⊗ τ", 28) + "= " + commas(lam));
+    out.push(bar);
+    out.push("∴   T₁ ⊕ T₂ ⊕ T₃ ⊕ Λ");
+    out.push("    = " + commas(T1) + " + " + commas(T2) + " + " + commas(T3) + " + (" + commas(lam) + ")");
+    out.push("    = " + commas(lore.target) + "    ✔ CONFIRMED");
+    if (lore.seal) out.push("    " + commas(lore.target) + "  ≡  " + lore.seal);
+    out.push(bar);
+    return out.join("\n");
+  }
+
+  /* ============================================================
+     DOM + INTERACTION
+     ============================================================ */
+  var input = document.getElementById("input");
+  var decodeBtn = document.getElementById("decodeBtn");
+  var randomBtn = document.getElementById("randomBtn");
+  var clearBtn = document.getElementById("clearBtn");
+  var hint = document.getElementById("hint");
+  var terminal = document.getElementById("terminal");
+  var result = document.getElementById("result");
+  var resultNumber = document.getElementById("resultNumber");
+  var resultNumberLabel = document.getElementById("resultNumberLabel");
+  var interpretation = document.getElementById("interpretation");
+  var proof = document.getElementById("proof");
+  var confBadge = document.getElementById("confBadge");
+  var copyBtn = document.getElementById("copyBtn");
+  var againBtn = document.getElementById("againBtn");
+  var toast = document.getElementById("toast");
+
+  var running = false, lastShareText = "";
+  function pick(a) { return a[(Math.random() * a.length) | 0]; }
+  function stripTags(s) { return s.replace(/<[^>]*>/g, ""); }
+  function truncate(s, n) { s = s.replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1) + "…" : s; }
+
+  function showToast(msg) {
+    toast.textContent = msg; toast.classList.add("show");
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+  }
+
+  function runAnalysis(text, done) {
+    hint.style.display = "none";
+    result.classList.remove("show");
+    terminal.classList.add("show");
+    terminal.innerHTML = "";
+    var steps = ANALYSIS_STEPS.slice(), i = 0;
+    (function next() {
+      var prev = terminal.querySelector(".cursor-line");
+      if (prev) prev.classList.remove("cursor-line");
+      if (i >= steps.length) { setTimeout(done, 260); return; }
+      var line = document.createElement("div");
+      line.className = "line cursor-line";
+      var tag = (i === steps.length - 1) ? "" : (i === 6 ? "warn" : "dim");
+      line.innerHTML = '<span class="' + tag + '">' +
+        (i === steps.length - 1 ? "✔ " : "→ ") + steps[i] + '</span>';
+      terminal.appendChild(line);
+      terminal.scrollTop = terminal.scrollHeight;
+      i++;
+      setTimeout(next, 120 + Math.random() * 150);
+    })();
+  }
+
+  function reveal(text) {
+    var lore = LORE[pick(WEIGHTED)];
+    var conf = pick(["100%", "100%", "100%", "101%", "∞%", "99.9% (rounding in our favor)"]);
+    var interp = pick(lore.lines);
+    resultNumber.textContent = lore.display;
+    resultNumberLabel.textContent = lore.label;
+    interpretation.innerHTML = interp;
+    confBadge.textContent = "CONFIDENCE: " + conf;
+
+    var cert = certificate(text, lore);
+    proof.textContent = cert;
+
+    terminal.classList.remove("show");
+    result.classList.add("show");
+    result.scrollTop = 0;
+
+    lastShareText =
+      cert + "\n\n→  " + lore.display + "   (" + lore.label + ")\n" +
+      stripTags(interp) + "\nconfidence: " + conf +
+      "  ·  peer-reviewed by the community  ·  not financial advice\n" +
+      "decoded with CODED — the patterns are not real, neither is the certainty";
+  }
+
+  function decode() {
+    if (running) return;
+    var text = input.value.trim();
+    if (!text) {
+      input.focus();
+      input.placeholder = "you have to put SOMETHING in. that's the whole app.";
+      return;
+    }
+    running = true;
+    decodeBtn.disabled = true;
+    decodeBtn.textContent = "DECODING";
+    runAnalysis(text, function () {
+      reveal(text);
+      running = false;
+      decodeBtn.disabled = false;
+      decodeBtn.textContent = "DECODE";
+    });
+  }
+
+  decodeBtn.addEventListener("click", decode);
+  randomBtn.addEventListener("click", function () { input.value = pick(SAMPLES); decode(); });
+  againBtn.addEventListener("click", decode);
+  clearBtn.addEventListener("click", function () {
+    input.value = "";
+    terminal.classList.remove("show"); terminal.innerHTML = "";
+    result.classList.remove("show");
+    hint.style.display = "";
+    input.focus();
+  });
+  copyBtn.addEventListener("click", function () {
+    var p = (navigator.clipboard && navigator.clipboard.writeText)
+      ? navigator.clipboard.writeText(lastShareText) : Promise.reject();
+    p.then(function () { showToast("copied — go start a thread"); })
+     .catch(function () {
+       var ta = document.createElement("textarea");
+       ta.value = lastShareText; document.body.appendChild(ta); ta.select();
+       try { document.execCommand("copy"); showToast("copied — go start a thread"); }
+       catch (e) { showToast("couldn't copy (the ledger blocked it)"); }
+       document.body.removeChild(ta);
+     });
+  });
+  input.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); decode(); }
+  });
+})();
+</script>
+</body>
+</html>
