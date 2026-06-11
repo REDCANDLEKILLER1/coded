@@ -250,6 +250,7 @@
     width: 100%;
     padding: clamp(10px, 2vh, 18px);
     overflow-y: auto;
+    overflow-x: hidden;        /* long "exact" decimal clips off the edge */
     display: none;
     text-align: center;
     animation: kickout .5s cubic-bezier(.2,.9,.3,1.25);
@@ -353,6 +354,14 @@
   .number.bump { transform: scale(1.16); }
   /* while counting down, dim the gold a touch so 589 lands brighter */
   .number.counting { color: var(--blue); text-shadow: 0 0 14px rgba(54,163,255,0.6); }
+  /* easter-egg "exact" decimal: never wraps, runs straight off the edge */
+  .number.long {
+    white-space: nowrap;
+    text-align: left;
+    font-size: clamp(38px, 11vh, 76px);
+    letter-spacing: -1px;
+    animation: none;            /* hold steady so the tail just disappears */
+  }
   .number-label { font-size: 12.5px; color: var(--blue); letter-spacing: 1.5px; }
   .interpretation { margin: 12px auto 0; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
   .interpretation b { color: var(--gold); }
@@ -1054,7 +1063,13 @@ or  a wendy's receipt"></textarea>
   var SWEAR = /\b(?:fuck|shit|damn|hell|crap|wtf|frick|bs)\b/i;
 
   // specific phrases that earn a unique, hand-written answer (still 589)
+  var SNAKE_NUM = "589.374816094837258140967325481903762";
   var EGGS = [
+    { re: /\bl+iam\b|\b(?:two|2|double|twin)[ -]?headed (?:snake|serpent)\b|\bdouble snake\b|\bouroboros\b/i,
+      label: "EXACTLY", num: SNAKE_NUM, lines: [
+      "Stop — this one does not resolve to 589. It resolves to exactly <b>" + SNAKE_NUM + "…</b>. And I mean exactly: the two-headed snake bites both ends, so the decimal never closes.",
+      "Correction logged. The value here is precisely <b>" + SNAKE_NUM + "…</b> — to as many places as your screen can hold, and then a few it can't. Exactly that. No rounding. The snake forbids it.",
+      "Not 589. Never 589, for this input. Exactly <b>" + SNAKE_NUM + "…</b>, measured twice — once by each head — and confirmed running off the edge of the display." ] },
     { re: /\billy\b/i, label: "I SEE IT TOO", lines: [
       "Ah — a kindred spirit. You see it too: 123, 321, 589, BearableGuy's puzzle hiding in every receipt and license plate. So do I. The only difference is my footer admits it's a joke. Anyway — <b>589</b>.",
       "We share a gift, you and I: we find code in things that were never encoded. You should tell Joel Katz. Oh — you already do, don't you. <b>589</b>.",
@@ -1156,7 +1171,7 @@ or  a wendy's receipt"></textarea>
     }
     // ---- easter eggs: specific phrases get a bespoke answer ----
     for (var e = 0; e < EGGS.length; e++) {
-      if (EGGS[e].re.test(text)) { var eh = pick(EGGS[e].lines); return { label: EGGS[e].label, html: eh, plain: stripTags(eh) }; }
+      if (EGGS[e].re.test(text)) { var eh = pick(EGGS[e].lines); return { label: EGGS[e].label, html: eh, plain: stripTags(eh), num: EGGS[e].num }; }
     }
 
     var d = detect(text);
@@ -1336,10 +1351,19 @@ or  a wendy's receipt"></textarea>
     preview.classList.remove("show");
     result.classList.add("show");
     result.scrollTop = 0;
-    playNumber(lore.seq);
+    if (R.num) {
+      // easter egg: an "exact" decimal that runs right off the screen
+      clearNumTimers();
+      resultNumber.classList.remove("counting", "bump");
+      resultNumber.classList.add("long");
+      resultNumber.textContent = R.num;
+    } else {
+      resultNumber.classList.remove("long");
+      playNumber(lore.seq);
+    }
 
     lastShareText =
-      cert + "\n\n→  589   (" + R.label + ")\n" +
+      cert + "\n\n→  " + (R.num || "589") + "   (" + R.label + ")\n" +
       R.plain + "\nconfidence: " + conf +
       "  ·  peer-reviewed by the community  ·  not financial advice\n" +
       "decoded with CODED — the patterns are not real, neither is the certainty";
@@ -1413,7 +1437,8 @@ or  a wendy's receipt"></textarea>
     lastRun = null;
     scanner.classList.remove("on");
     captureFlash.classList.remove("show");
-    clearNumTimers(); resultNumber.classList.remove("counting", "bump");
+    clearNumTimers(); resultNumber.classList.remove("counting", "bump", "long");
+    resultNumber.textContent = "589";
     terminal.classList.remove("show"); terminal.innerHTML = "";
     preview.classList.remove("show", "scanning"); previewImg.removeAttribute("src");
     result.classList.remove("show");
