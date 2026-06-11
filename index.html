@@ -275,6 +275,30 @@
     border-radius: 8px; border: 1px solid var(--line);
     box-shadow: 0 0 26px rgba(0,0,0,0.55);
   }
+  /* toxic green↔red flicker while the beams sweep the image */
+  .preview.scanning img { animation: scanTint 0.7s steps(1) infinite; }
+  @keyframes scanTint {
+    0%, 49%   { filter: sepia(1) saturate(4) hue-rotate(58deg) brightness(0.95) contrast(1.1); }  /* green */
+    50%, 100% { filter: sepia(1) saturate(5) hue-rotate(-28deg) brightness(1.0) contrast(1.15); } /* red */
+  }
+
+  /* big "CAPTURED" stamp that flashes before the verdict */
+  .capture-flash {
+    position: absolute; inset: 0; z-index: 6;
+    display: none; align-items: center; justify-content: center;
+    font-weight: 800; font-size: clamp(22px, 7vw, 44px); letter-spacing: 3px;
+    color: var(--green);
+    text-shadow: 0 0 14px rgba(37,245,154,0.95), 0 0 44px rgba(37,245,154,0.5);
+    background: rgba(2,12,8,0.42);
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    pointer-events: none;
+  }
+  .capture-flash.show { display: flex; animation: capturePop .34s cubic-bezier(.2,.9,.3,1.45); }
+  @keyframes capturePop {
+    0%   { transform: scale(.55); opacity: 0; }
+    60%  { transform: scale(1.09); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
 
   /* ---- red scanner beams that sweep the image (up/down + left/right) ---- */
   .scanner {
@@ -381,7 +405,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .logo, .number, .bar .live::before, textarea,
-    .scanner .beam-h, .scanner .beam-v, .scanner .scanner-label { animation: none; }
+    .scanner .beam-h, .scanner .beam-v, .scanner .scanner-label,
+    .preview.scanning img, .capture-flash.show { animation: none; }
   }
 </style>
 </head>
@@ -454,6 +479,9 @@ or  a wendy's receipt"></textarea>
             <div class="beam-v"></div>
             <div class="scanner-label">SCANNING</div>
           </div>
+
+          <!-- brief stamp that flashes right before the verdict -->
+          <div class="capture-flash" id="captureFlash" aria-hidden="true">✓ CAPTURED</div>
         </div>
       </div>
 
@@ -749,6 +777,7 @@ or  a wendy's receipt"></textarea>
   var hint = document.getElementById("hint");
   var preview = document.getElementById("preview");
   var previewImg = document.getElementById("previewImg");
+  var captureFlash = document.getElementById("captureFlash");
   var scanner = document.getElementById("scanner");
   var terminal = document.getElementById("terminal");
   var result = document.getElementById("result");
@@ -886,13 +915,20 @@ or  a wendy's receipt"></textarea>
     terminal.classList.remove("show"); terminal.innerHTML = "";
     previewImg.src = src;
     preview.classList.add("show");
-    if (!reduce) scanner.classList.add("on");
+    if (!reduce) { scanner.classList.add("on"); preview.classList.add("scanning"); }
     var dur = reduce ? 300 : 2600;
     setTimeout(function () {
-      reveal("🖼 " + (name || "image") + " — scanned");
-      running = false;
-      decodeBtn.disabled = false;
-      decodeBtn.textContent = "DECODE";
+      // beams off, freeze the tint, flash CAPTURED, THEN kick out the verdict
+      scanner.classList.remove("on");
+      preview.classList.remove("scanning");
+      captureFlash.classList.add("show");
+      setTimeout(function () {
+        captureFlash.classList.remove("show");
+        reveal("🖼 " + (name || "image") + " — scanned");
+        running = false;
+        decodeBtn.disabled = false;
+        decodeBtn.textContent = "DECODE";
+      }, reduce ? 250 : 760);
     }, dur);
   }
 
@@ -912,9 +948,10 @@ or  a wendy's receipt"></textarea>
     input.value = "";
     lastRun = null;
     scanner.classList.remove("on");
+    captureFlash.classList.remove("show");
     clearNumTimers(); resultNumber.classList.remove("counting", "bump");
     terminal.classList.remove("show"); terminal.innerHTML = "";
-    preview.classList.remove("show"); previewImg.removeAttribute("src");
+    preview.classList.remove("show", "scanning"); previewImg.removeAttribute("src");
     result.classList.remove("show");
     hint.style.display = "";
     input.focus();
