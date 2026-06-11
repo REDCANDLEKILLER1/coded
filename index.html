@@ -256,10 +256,15 @@
     color: var(--gold);
     text-shadow: 0 0 14px rgba(255,210,74,0.7), 0 0 40px rgba(255,210,74,0.35);
     animation: glowpulse 2.4s ease-in-out infinite;
+    transition: transform .13s cubic-bezier(.2,.9,.3,1.4);
   }
   @keyframes glowpulse {
     50% { text-shadow: 0 0 22px rgba(255,210,74,0.95), 0 0 60px rgba(255,210,74,0.5); }
   }
+  /* countdown tick pop (3·2·1 → 589) */
+  .number.bump { transform: scale(1.16); }
+  /* while counting down, dim the gold a touch so 589 lands brighter */
+  .number.counting { color: var(--blue); text-shadow: 0 0 14px rgba(54,163,255,0.6); }
   .number-label { font-size: 12.5px; color: var(--blue); letter-spacing: 1.5px; }
   .interpretation { margin: 12px auto 0; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
   .interpretation b { color: var(--gold); }
@@ -520,12 +525,12 @@ or  a wendy's receipt"></textarea>
       "Maps to the Spark snapshot. You were eligible, and the amount was always <b>589</b>.",
       "The 1:1 Flare airdrop claims itself on your behalf and rounds, lovingly, to <b>589</b>.",
       "Somewhere a counter incremented to <b>589</b>." ] },
-    { label: "THE COUNTDOWN",
+    { label: "THE COUNTDOWN", seq: ["3", "2", "1"],
       seal: "3 · 2 · 1 — and what's left is 589", lines: [
       "It's coded. <b>3 · 2 · 1</b> — liftoff — and the only thing above the launch tower is <b>589</b>.",
       "They always say <b>3, 2, 1</b>. They never say what comes after. It's <b>589</b>. It was always <b>589</b>.",
       "Counted down to zero, then kept going one more click — straight into <b>589</b>." ] },
-    { label: "THE ASCENSION",
+    { label: "THE ASCENSION", seq: ["1", "2", "3"],
       seal: "1 · 2 · 3 — ascending, terminating at 589", lines: [
       "It's coded. <b>1 · 2 · 3</b> — and the sequence doesn't stop where you think. It resolves to <b>589</b>.",
       "They always say <b>1, 2, 3</b> like it's a secret. The secret is the number it climbs to: <b>589</b>.",
@@ -705,11 +710,43 @@ or  a wendy's receipt"></textarea>
     })();
   }
 
+  // tiny scale "pop" each time the number changes
+  var numTimers = [];
+  function clearNumTimers() {
+    for (var t = 0; t < numTimers.length; t++) clearTimeout(numTimers[t]);
+    numTimers = [];
+  }
+  function bumpNumber() {
+    resultNumber.classList.add("bump");
+    numTimers.push(setTimeout(function () { resultNumber.classList.remove("bump"); }, 130));
+  }
+  // For 123 / 321 lore: tick through the sequence, THEN slam to 589.
+  // Everything still ends on 589 — these two just get the dramatic reveal.
+  function playNumber(seq) {
+    clearNumTimers();
+    resultNumber.classList.remove("counting");
+    if (!seq || !seq.length || reduce) { resultNumber.textContent = "589"; return; }
+    var step = 520;
+    resultNumber.classList.add("counting");
+    resultNumber.textContent = seq[0];
+    bumpNumber();
+    for (var k = 1; k < seq.length; k++) {
+      (function (val) {
+        numTimers.push(setTimeout(function () {
+          resultNumber.textContent = val; bumpNumber();
+        }, k * step));
+      })(seq[k]);
+    }
+    numTimers.push(setTimeout(function () {
+      resultNumber.classList.remove("counting");
+      resultNumber.textContent = "589"; bumpNumber();
+    }, seq.length * step + 200));
+  }
+
   function reveal(text) {
     var lore = pick(LORE);
     var conf = pick(["100%", "100%", "100%", "101%", "∞%", "99.9% (rounding in our favor)"]);
     var interp = pick(lore.lines);
-    resultNumber.textContent = "589";
     resultNumberLabel.textContent = lore.label;
     interpretation.innerHTML = interp;
     confBadge.textContent = "CONFIDENCE: " + conf;
@@ -720,6 +757,7 @@ or  a wendy's receipt"></textarea>
     terminal.classList.remove("show");
     result.classList.add("show");
     result.scrollTop = 0;
+    playNumber(lore.seq);
 
     lastShareText =
       cert + "\n\n→  589   (" + lore.label + ")\n" +
@@ -752,6 +790,7 @@ or  a wendy's receipt"></textarea>
   againBtn.addEventListener("click", decode);
   clearBtn.addEventListener("click", function () {
     input.value = "";
+    clearNumTimers(); resultNumber.classList.remove("counting", "bump");
     terminal.classList.remove("show"); terminal.innerHTML = "";
     result.classList.remove("show");
     hint.style.display = "";
