@@ -34,10 +34,7 @@
     font-family: var(--display);
   }
   /* Bubblegum Sans runs small & thin — nudge sizes/spacing to compensate */
-  .bg-bubble {
-    font-size: 17.5px; letter-spacing: .2px; line-height: 1.4;
-    max-height: clamp(120px, 30vh, 280px); overflow-y: auto;   /* keeps the box from growing past one screen */
-  }
+  .bg-bubble { font-size: 17.5px; letter-spacing: .2px; line-height: 1.38; }  /* fills leftover room; scrolls if needed */
   .number { letter-spacing: 1px; }
   .decode { letter-spacing: 2px; }
   /* the big number stays hidden while he builds up to it, then drops in */
@@ -161,8 +158,8 @@
     min-height: 0;
     display: flex;
     flex-direction: column;
-    padding: clamp(12px, 2.2vh, 20px);
-    gap: clamp(10px, 1.6vh, 16px);
+    padding: clamp(10px, 1.6vh, 15px);
+    gap: clamp(8px, 1.1vh, 12px);
   }
 
   header { text-align: center; flex: 0 0 auto; }
@@ -195,7 +192,7 @@
   .field-label::before { content: "› "; color: var(--green); font-weight: 800; }
   textarea {
     width: 100%;
-    height: clamp(58px, 11vh, 96px);
+    height: clamp(44px, 7vh, 68px);
     resize: none;
     background: rgba(3,12,9,0.85);
     border: 1.5px solid rgba(37,245,154,0.55);
@@ -242,6 +239,7 @@
     transition: color .15s, border-color .15s, box-shadow .15s; white-space: nowrap;
   }
   button.ghost:hover { color: var(--ink); border-color: var(--blue); box-shadow: 0 0 16px rgba(54,163,255,0.15); }
+  button.ghost.icon { flex: 0 0 auto; padding: 12px; min-width: 44px; text-align: center; }
 
   /* output region fills remaining height; ONLY this can scroll, never the page */
   .output {
@@ -279,8 +277,8 @@
   /* result */
   .result {
     width: 100%;
-    padding: clamp(10px, 2vh, 18px);
-    overflow-y: auto;
+    flex: 0 0 auto;            /* pinned under him — the number always stays visible */
+    padding: clamp(8px, 1.4vh, 14px);
     overflow-x: hidden;        /* long "exact" decimal clips off the edge */
     display: none;
     text-align: center;
@@ -557,14 +555,14 @@
   /* ============================================================
      BEARABLEGUY123 — embedded host (his head narrates the output)
      ============================================================ */
-  /* he lives in the top-left of the output window now */
+  /* he lives in the top-left of the output window and fills the leftover room */
   .bg-host {
-    display: none; margin: 0 0 14px;
+    display: none; margin: 0 0 10px; min-height: 0;
     border: 1px solid var(--line); border-radius: 14px;
     background: rgba(3,11,8,0.55); padding: 9px 10px;
   }
-  .bg-host.show { display: block; }
-  .bg-host-row { display: flex; align-items: flex-start; gap: 11px; }
+  .bg-host.show { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  .bg-host-row { display: flex; align-items: stretch; gap: 11px; flex: 1 1 auto; min-height: 0; }
   .bg-bubble {
     flex: 1 1 auto; min-height: 56px; align-self: stretch;
     background: rgba(4,12,10,0.96); border: 1px solid rgba(37,245,154,0.3);
@@ -572,9 +570,9 @@
     padding: 10px 13px; color: var(--ink); font-size: 13px; line-height: 1.5;
     white-space: pre-wrap; word-break: break-word;
     box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 22px rgba(37,245,154,0.08);
-    display: none;
+    display: none; overflow-y: auto;
   }
-  .bg-bubble.show { display: flex; align-items: center; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
+  .bg-bubble.show { display: block; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
   .bg-head-win { position: relative; width: 58px; height: 58px; flex: 0 0 auto; cursor: pointer; align-self: flex-start; }
   .bg-avatar {
     position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
@@ -663,21 +661,15 @@
       </div>
 
       <div class="body">
-        <header>
-          <h1 class="logo">CODED</h1>
-        </header>
-
         <div>
-          <label class="field-label" for="input">Drop in anything — a name, a tweet, a grocery list</label>
-          <textarea id="input" placeholder="e.g.  David Schwartz said gm
-or  a wendy's receipt"></textarea>
+          <textarea id="input" placeholder="Drop in anything — a name, a tweet, a grocery list. Hit DECODE."></textarea>
         </div>
 
         <div class="controls">
           <button class="decode" id="decodeBtn">DECODE</button>
-          <button class="ghost" id="imageBtn" title="Decode an image">🖼️ Image</button>
+          <button class="ghost" id="imageBtn" title="Decode an image">🖼️</button>
           <button class="ghost" id="randomBtn" title="Decode something random">🎲</button>
-          <button class="ghost" id="clearBtn">Clear</button>
+          <button class="ghost icon" id="clearBtn" title="Clear" aria-label="Clear">✕</button>
         </div>
         <input type="file" id="imgInput" accept="image/*" hidden />
 
@@ -1881,7 +1873,8 @@ or  a wendy's receipt"></textarea>
     (function typ() {
       if (i <= text.length) {
         bgBubble.textContent = text.slice(0, i); i++;
-        setTimeout(typ, 16 + Math.random() * 34);
+        bgBubble.scrollTop = bgBubble.scrollHeight;   // follow the newest words
+        setTimeout(typ, 8 + Math.random() * 13);
       } else {
         bgFace(false);
         if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
@@ -2121,7 +2114,7 @@ or  a wendy's receipt"></textarea>
     bgBusyActive = false;   // release — this line is the last thing he says
     var n = (R && R.num) ? R.num : "589";
     var opener = pick(["decoded. ", "tick… tick… ", "there it is. ", "i ran it myself. ", "the pattern held. "]);
-    var body = (R && R.plain) ? truncate(R.plain, 220) : ("it reads " + n + ". it was always going to.");
+    var body = (R && R.plain) ? R.plain : ("it reads " + n + ". it was always going to.");
     bgSpeak(opener + body, done);
   }
 
