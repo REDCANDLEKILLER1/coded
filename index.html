@@ -1818,7 +1818,7 @@
   var bgAsk = document.getElementById("bgAsk");
   var bgInput = document.getElementById("bgInput");
   var bgSend = document.getElementById("bgSend");
-  var bgVideo = null, bgGreeted = false, bgHideTimer = null;
+  var bgVideo = null, bgGreeted = false, bgHideTimer = null, bgTypeTimer = null;
 
   function bgMountAvatar() {
     if (!BG123_VIDEO_URL) return;   // keep the fallback face
@@ -1865,21 +1865,25 @@
 
   function bgSpeak(text, done) {
     if (!bgPod.classList.contains("show")) { if (typeof done === "function") done(); return; }
+    // cancel any in-flight line so two typewriters never fight over the bubble
     clearTimeout(bgHideTimer);
+    clearTimeout(bgTypeTimer); bgTypeTimer = null;
     bgBubble.classList.add("show");
     bgBubble.textContent = "";
     bgFace(true);
-    var i = 0, fired = false;
+    var i = 0, n = text.length, fired = false, sinceScroll = 0;
     (function typ() {
-      if (i <= text.length) {
-        bgBubble.textContent = text.slice(0, i); i++;
-        bgBubble.scrollTop = bgBubble.scrollHeight;   // follow the newest words
-        setTimeout(typ, 8 + Math.random() * 13);
+      if (i < n) {
+        i = Math.min(n, i + 2);                 // 2 chars/tick = fast, but fewer repaints
+        bgBubble.textContent = text.slice(0, i);
+        sinceScroll += 2;
+        if (sinceScroll >= 18) { bgBubble.scrollTop = bgBubble.scrollHeight; sinceScroll = 0; }  // throttle scroll
+        bgTypeTimer = setTimeout(typ, 16);
       } else {
+        bgBubble.scrollTop = bgBubble.scrollHeight;
         bgFace(false);
         if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
-        // keep longer answers on screen long enough to actually read them
-        var readMs = Math.min(22000, Math.max(6000, text.length * 75));
+        var readMs = Math.min(22000, Math.max(6000, n * 70));
         bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, readMs);
       }
     })();
