@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CODED — font test bench</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Baloo+2:wght@600;800&family=Bungee&family=Bangers&family=Luckiest+Guy&family=Titan+One&family=Shrikhand&family=Pacifico&family=Lobster&family=Chewy&family=Rubik+Bubbles&family=Bubblegum+Sans&family=Righteous&family=Orbitron:wght@600;800&family=Audiowide&family=Monoton&family=Press+Start+2P&family=Silkscreen:wght@700&family=Gloria+Hallelujah&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#02110b; --ink:#d6ffe9; --green:#25f59a; --blue:#36a3ff;
+    --gold:#ffd24a; --muted:#5b8c79; --line:rgba(37,245,154,0.18); --green-dim:#107a52;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:radial-gradient(120% 80% at 50% -10%, #05231680 0%, transparent 60%), var(--bg);
+    color:var(--ink); font-family:"SFMono-Regular",ui-monospace,Menlo,Consolas,monospace;
+    padding:26px 16px 60px;
+  }
+  .head{max-width:920px;margin:0 auto 26px;text-align:center;}
+  .head .eyebrow{font-size:11px;letter-spacing:4px;color:var(--muted);text-transform:uppercase;}
+  .head h1{font-size:20px;margin:8px 0 6px;color:var(--green);letter-spacing:2px;}
+  .head p{color:var(--muted);font-size:13px;line-height:1.6;margin:0 auto;max-width:620px;}
+  .wrap{max-width:920px;margin:0 auto;display:grid;gap:14px;}
+  .card{
+    border:1px solid var(--line);border-radius:14px;background:rgba(1,6,4,0.6);
+    padding:16px 18px;position:relative;overflow:hidden;
+  }
+  .card .tag{
+    position:absolute;top:10px;right:12px;font-size:10px;letter-spacing:1.5px;
+    color:var(--muted);font-family:ui-monospace,monospace;text-transform:uppercase;
+  }
+  .row{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;}
+  .word{font-size:34px;color:var(--green);text-shadow:0 0 16px rgba(37,245,154,0.45);line-height:1;}
+  .num{font-size:48px;color:var(--green);text-shadow:0 0 22px rgba(37,245,154,0.55);line-height:1;}
+  .sentence{margin-top:12px;font-size:20px;color:var(--ink);line-height:1.35;}
+  .pick{margin-top:10px;font-size:11px;color:var(--muted);font-family:ui-monospace,monospace;}
+  .num.blue{color:var(--blue);text-shadow:0 0 22px rgba(54,163,255,0.5);}
+
+  /* ---- the fonts under test ---- */
+  .f-current .word,.f-current .num,.f-current .sentence{font-family:ui-monospace,Menlo,monospace;}
+  .f-fredoka  .word,.f-fredoka  .num,.f-fredoka  .sentence{font-family:"Fredoka",sans-serif;font-weight:700;}
+  .f-baloo    .word,.f-baloo    .num,.f-baloo    .sentence{font-family:"Baloo 2",sans-serif;font-weight:800;}
+  .f-bungee   .word,.f-bungee   .num,.f-bungee   .sentence{font-family:"Bungee",sans-serif;}
+  .f-bangers  .word,.f-bangers  .num,.f-bangers  .sentence{font-family:"Bangers",system-ui;letter-spacing:1px;}
+  .f-luckiest .word,.f-luckiest .num,.f-luckiest .sentence{font-family:"Luckiest Guy",system-ui;}
+  .f-titan    .word,.f-titan    .num,.f-titan    .sentence{font-family:"Titan One",system-ui;}
+  .f-shrikhand .word,.f-shrikhand .num,.f-shrikhand .sentence{font-family:"Shrikhand",system-ui;}
+  .f-pacifico .word,.f-pacifico .num,.f-pacifico .sentence{font-family:"Pacifico",cursive;}
+  .f-lobster  .word,.f-lobster  .num,.f-lobster  .sentence{font-family:"Lobster",cursive;}
+  .f-chewy    .word,.f-chewy    .num,.f-chewy    .sentence{font-family:"Chewy",system-ui;}
+  .f-rubikb   .word,.f-rubikb   .num,.f-rubikb   .sentence{font-family:"Rubik Bubbles",system-ui;}
+  .f-bubblegum .word,.f-bubblegum .num,.f-bubblegum .sentence{font-family:"Bubblegum Sans",system-ui;}
+  .f-righteous .word,.f-righteous .num,.f-righteous .sentence{font-family:"Righteous",system-ui;}
+  .f-orbitron .word,.f-orbitron .num,.f-orbitron .sentence{font-family:"Orbitron",sans-serif;font-weight:800;}
+  .f-audiowide .word,.f-audiowide .num,.f-audiowide .sentence{font-family:"Audiowide",system-ui;}
+  .f-monoton  .word,.f-monoton  .num,.f-monoton  .sentence{font-family:"Monoton",system-ui;}
+  .f-press    .word,.f-press    .num{font-family:"Press Start 2P",system-ui;font-size:24px;}
+  .f-press    .sentence{font-family:"Press Start 2P",system-ui;font-size:12px;line-height:1.9;}
+  .f-silkscreen .word,.f-silkscreen .num,.f-silkscreen .sentence{font-family:"Silkscreen",system-ui;}
+  .f-gloria   .word,.f-gloria   .num,.f-gloria   .sentence{font-family:"Gloria Hallelujah",cursive;}
+  .f-patrick  .word,.f-patrick  .num,.f-patrick  .sentence{font-family:"Patrick Hand",cursive;}
+</style>
+</head>
+<body>
+  <div class="head">
+    <div class="eyebrow">CODED · FONT TEST BENCH</div>
+    <h1>pick a vibe for BearableGuy123</h1>
+    <p>Same content in every font: the wordmark <b>CODED</b>, the big <b>589</b>, and a sample line in his voice.
+    Note the number you like by its <b>label</b> (top-right of each card) and tell me which to apply — nothing here is live on the app yet.</p>
+  </div>
+  <div class="wrap" id="wrap"></div>
+
+<script>
+  var FONTS = [
+    ["current",  "what we have now (mono terminal)"],
+    ["fredoka",  "Fredoka — rounded, friendly"],
+    ["baloo",    "Baloo 2 — chunky rounded"],
+    ["bubblegum","Bubblegum Sans — soft & playful"],
+    ["chewy",    "Chewy — bubbly cartoon"],
+    ["titan",    "Titan One — fat & bold"],
+    ["bangers",  "Bangers — comic-book caps"],
+    ["luckiest", "Luckiest Guy — cartoon caps"],
+    ["rubikb",   "Rubik Bubbles — balloon letters"],
+    ["shrikhand","Shrikhand — funky display serif"],
+    ["righteous","Righteous — retro geometric"],
+    ["bungee",   "Bungee — bold urban signage"],
+    ["orbitron", "Orbitron — techy / crypto"],
+    ["audiowide","Audiowide — sci-fi terminal"],
+    ["monoton",  "Monoton — neon tube sign"],
+    ["press",    "Press Start 2P — 8-bit pixel"],
+    ["silkscreen","Silkscreen — small pixel"],
+    ["pacifico", "Pacifico — flowing script"],
+    ["lobster",  "Lobster — retro script"],
+    ["gloria",   "Gloria Hallelujah — handwritten"],
+    ["patrick",  "Patrick Hand — neat handwriting"]
+  ];
+  var SENTENCE = "tick… tick… you fed it a word, and the pattern read back the only number it knows.";
+  var wrap = document.getElementById("wrap");
+  FONTS.forEach(function (f) {
+    var c = document.createElement("div");
+    c.className = "card f-" + f[0];
+    c.innerHTML =
+      '<span class="tag">' + f[1] + '</span>' +
+      '<div class="row"><span class="word">CODED</span>' +
+      '<span class="num">589</span>' +
+      '<span class="num blue">123 · 321</span></div>' +
+      '<div class="sentence">' + SENTENCE + '</div>' +
+      '<div class="pick">apply code: <b>' + f[0] + '</b></div>';
+    wrap.appendChild(c);
+  });
+</script>
+</body>
+</html>

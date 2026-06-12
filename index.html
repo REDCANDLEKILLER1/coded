@@ -222,6 +222,7 @@
     background: rgba(1,5,4,0.72);
     overflow: hidden;
     display: flex;
+    flex-direction: column;     /* BG123 on top, the big number under him */
     position: relative;
   }
 
@@ -256,6 +257,14 @@
     animation: kickout .5s cubic-bezier(.2,.9,.3,1.25);
   }
   .result.show { display: block; }
+  /* —— stripped-down output: just BG123 up top + the big number he's saying —— */
+  .hint { display: none !important; }          /* no more "// awaiting input" hogging the box */
+  .terminal { display: none !important; }       /* he narrates the decode instead of a trace box */
+  .result .eyebrow,
+  .result .interpretation,
+  .result .meta,
+  .result .proof,
+  .result .result-actions { display: none !important; }
   @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   /* the result "kicks out" once the scan finishes */
   @keyframes kickout {
@@ -2061,19 +2070,15 @@ or  a wendy's receipt"></textarea>
       "scanning the pattern under your words…"
     ]));
   }
-  // …and delivers the verdict as the result lands, then settles
+  // …and delivers the verdict as the result lands, then settles.
+  // the interpretation panel is gone now, so HE says the whole decode.
   function bgOnDecode(R) {
     if (!bgPod.classList.contains("show")) return;
     bgBusyActive = false;   // release — this line is the last thing he says
     var n = (R && R.num) ? R.num : "589";
-    var lbl = (R && R.label) ? R.label.toLowerCase() : "the hidden value";
-    bgSpeak(pick([
-      "decoded. it reads " + n + ". it was always going to.",
-      "there — " + lbl + ". the number is " + n + ".",
-      "tick… tick… " + n + ". told you.",
-      "i ran it myself. " + n + ". don't act surprised.",
-      "the pattern held. " + n + "."
-    ]));
+    var opener = pick(["decoded. ", "tick… tick… ", "there it is. ", "i ran it myself. ", "the pattern held. "]);
+    var body = (R && R.plain) ? R.plain : ("it reads " + n + ". it was always going to.");
+    bgSpeak(opener + body);
   }
 
   function bgActivate() {
