@@ -516,25 +516,27 @@
   }
 
   /* ============================================================
-     BEARABLEGUY123 — docked host (his head decodes + talks)
+     BEARABLEGUY123 — embedded host (his head narrates the output)
      ============================================================ */
-  .bg-pod {
-    position: fixed; right: 14px; bottom: 14px; z-index: 30;
-    display: none; flex-direction: column; align-items: flex-end; gap: 8px;
-    width: min(300px, calc(100vw - 28px));
+  /* he lives in the top-left of the output window now */
+  .bg-host {
+    display: none; margin: 0 0 14px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: rgba(3,11,8,0.55); padding: 9px 10px;
   }
-  .bg-pod.show { display: flex; }
+  .bg-host.show { display: block; }
+  .bg-host-row { display: flex; align-items: flex-start; gap: 11px; }
   .bg-bubble {
-    align-self: stretch; max-width: 100%;
+    flex: 1 1 auto; min-height: 56px; align-self: stretch;
     background: rgba(4,12,10,0.96); border: 1px solid rgba(37,245,154,0.3);
-    border-radius: 14px; border-bottom-right-radius: 4px;
+    border-radius: 14px; border-bottom-left-radius: 4px;
     padding: 10px 13px; color: var(--ink); font-size: 13px; line-height: 1.5;
     white-space: pre-wrap; word-break: break-word;
-    box-shadow: 0 14px 40px rgba(0,0,0,0.6), 0 0 28px rgba(37,245,154,0.1);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 22px rgba(37,245,154,0.08);
     display: none;
   }
-  .bg-bubble.show { display: block; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
-  .bg-head-win { position: relative; width: 86px; height: 86px; cursor: pointer; align-self: flex-end; }
+  .bg-bubble.show { display: flex; align-items: center; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
+  .bg-head-win { position: relative; width: 58px; height: 58px; flex: 0 0 auto; cursor: pointer; align-self: flex-start; }
   .bg-avatar {
     position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
     border: 2px solid rgba(37,245,154,0.55); background: rgba(2,12,8,0.85);
@@ -562,7 +564,7 @@
     font-size: 9px; font-weight: 700; letter-spacing: 1.5px; padding: 2px 7px; border-radius: 999px; z-index: 3;
   }
   .bg-ask { display: none; align-self: stretch; flex-direction: column; gap: 7px; }
-  .bg-ask.show { display: flex; }
+  .bg-ask.show { display: flex; margin-top: 9px; }
   .bg-ask-row { display: flex; gap: 7px; }
   .bg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
   .bg-chip {
@@ -642,6 +644,32 @@ or  a wendy's receipt"></textarea>
         <input type="file" id="imgInput" accept="image/*" hidden />
 
         <div class="output">
+          <!-- BearableGuy123 — embedded host: his head sits here and talks the output -->
+          <div class="bg-host" id="bgPod" aria-hidden="true">
+            <div class="bg-host-row">
+              <div class="bg-head-win" id="bgHeadWin" role="button" tabindex="0" aria-label="BearableGuy123 — tap to ask">
+                <span class="bg-avatar" id="bgAvatar"><span class="bg-avatar-fallback"></span></span>
+                <span class="bg-status-dot" id="bgStatus"></span>
+                <span class="bg-name-tag">BG123</span>
+              </div>
+              <div class="bg-bubble" id="bgBubble"></div>
+            </div>
+            <div class="bg-ask" id="bgAsk">
+              <div class="bg-chips" id="bgChips">
+                <button class="bg-chip" type="button" data-q="who are you?">who are you?</button>
+                <button class="bg-chip" type="button" data-q="are you David Schwartz?">are you David Schwartz?</button>
+                <button class="bg-chip" type="button" data-q="what is 589?">what is 589?</button>
+                <button class="bg-chip" type="button" data-q="is XRP gonna hit 589?">will XRP hit 589?</button>
+                <button class="bg-chip" type="button" data-q="what was the SEC lawsuit?">the lawsuit?</button>
+                <button class="bg-chip bg-chip-go" type="button" data-q="adventure">▶ adventure mode</button>
+              </div>
+              <div class="bg-ask-row">
+                <input id="bgInput" class="bg-input" type="text" placeholder="ask BearableGuy123…" autocomplete="off" />
+                <button id="bgSend" class="bg-send" aria-label="Send">▶</button>
+              </div>
+            </div>
+          </div>
+
           <div class="hint" id="hint">
             <span class="big">// awaiting input</span>
             paste anything above and hit DECODE.<br>the pattern is always there.
@@ -685,30 +713,6 @@ or  a wendy's receipt"></textarea>
 
       <footer>CODED · it always means something — and it's always 589.</footer>
     </main>
-  </div>
-
-  <!-- BearableGuy123 — the host who decodes for you -->
-  <div class="bg-pod" id="bgPod" aria-hidden="true">
-    <div class="bg-bubble" id="bgBubble"></div>
-    <div class="bg-head-win" id="bgHeadWin" role="button" tabindex="0" aria-label="BearableGuy123 — tap to ask">
-      <span class="bg-avatar" id="bgAvatar"><span class="bg-avatar-fallback"></span></span>
-      <span class="bg-status-dot" id="bgStatus"></span>
-      <span class="bg-name-tag">BG123</span>
-    </div>
-    <div class="bg-ask" id="bgAsk">
-      <div class="bg-chips" id="bgChips">
-        <button class="bg-chip" type="button" data-q="who are you?">who are you?</button>
-        <button class="bg-chip" type="button" data-q="are you David Schwartz?">are you David Schwartz?</button>
-        <button class="bg-chip" type="button" data-q="what is 589?">what is 589?</button>
-        <button class="bg-chip" type="button" data-q="is XRP gonna hit 589?">will XRP hit 589?</button>
-        <button class="bg-chip" type="button" data-q="what was the SEC lawsuit?">the lawsuit?</button>
-        <button class="bg-chip bg-chip-go" type="button" data-q="adventure">▶ adventure mode</button>
-      </div>
-      <div class="bg-ask-row">
-        <input id="bgInput" class="bg-input" type="text" placeholder="ask BearableGuy123…" autocomplete="off" />
-        <button id="bgSend" class="bg-send" aria-label="Send">▶</button>
-      </div>
-    </div>
   </div>
 
   <div class="toast" id="toast">copied to clipboard</div>
@@ -1041,6 +1045,7 @@ or  a wendy's receipt"></textarea>
 
   function runAnalysis(text, done) {
     hint.style.display = "none";
+    if (window.__bgOnDecodeStart) window.__bgOnDecodeStart();   // BG123 starts narrating
     result.classList.remove("show");
     preview.classList.remove("show");
     terminal.classList.add("show");
@@ -1625,6 +1630,7 @@ or  a wendy's receipt"></textarea>
     decodeBtn.disabled = true;
     decodeBtn.textContent = "SCANNING";
     hint.style.display = "none";
+    if (window.__bgOnDecodeStart) window.__bgOnDecodeStart();   // BG123 narrates the scan
     result.classList.remove("show");
     terminal.classList.remove("show"); terminal.innerHTML = "";
     previewImg.src = src;
@@ -1791,14 +1797,21 @@ or  a wendy's receipt"></textarea>
     try { v.load(); } catch (e) {}
   }
 
-  // talking-head effect: play while speaking, pause (freeze) when done
+  // talking-head effect: play while speaking, pause (freeze) when done.
+  // while "busy" (a decode is in progress) he keeps talking the whole time.
+  var bgBusyActive = false;
   function bgFace(on) {
+    if (!on && bgBusyActive) return;   // stay animated through the decode
     bgAvatar.classList.toggle("talking", on);
     if (bgStatus) bgStatus.classList.toggle("live", on);
     if (bgVideo) {
       if (on) { var p = bgVideo.play && bgVideo.play(); if (p && p.catch) p.catch(function () {}); }
       else { try { bgVideo.pause(); } catch (e) {} }
     }
+  }
+  function bgBusy(on) {
+    bgBusyActive = on;
+    if (on) bgFace(true); else bgFace(false);
   }
   // play a frame using a real user gesture (the activate tap)
   function bgPrime() {
@@ -2035,8 +2048,23 @@ or  a wendy's receipt"></textarea>
   }
 
   // he narrates every decode from the main panel
+  // he starts talking the moment a decode begins, and keeps going
+  // (animated) through the whole "thinking" trace
+  function bgOnDecodeStart() {
+    if (!bgPod.classList.contains("show")) return;
+    if (bgAsk.classList.contains("show")) bgAsk.classList.remove("show");
+    bgBusy(true);
+    bgSpeak(pick([
+      "tick… tick… reading it now…",
+      "hold still. let me see what's actually hiding in there…",
+      "feeding it through. you already know how this ends…",
+      "scanning the pattern under your words…"
+    ]));
+  }
+  // …and delivers the verdict as the result lands, then settles
   function bgOnDecode(R) {
     if (!bgPod.classList.contains("show")) return;
+    bgBusyActive = false;   // release — this line is the last thing he says
     var n = (R && R.num) ? R.num : "589";
     var lbl = (R && R.label) ? R.label.toLowerCase() : "the hidden value";
     bgSpeak(pick([
@@ -2089,7 +2117,8 @@ or  a wendy's receipt"></textarea>
     bgAskChip(chip.getAttribute("data-q") || chip.textContent);
   });
   bgMountAvatar();
-  window.__bgOnDecode = bgOnDecode;   // let the decoder notify him
+  window.__bgOnDecodeStart = bgOnDecodeStart;   // he starts talking when decode begins
+  window.__bgOnDecode = bgOnDecode;             // …and lands the verdict
   window.__bgActivate = bgActivate;
 })();
 </script>
