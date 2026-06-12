@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#02060b" />
 <title>CODED — It always means something.</title>
 <meta name="description" content="Drop in anything. CODED finds the hidden pattern. It always equals 589." />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #02060b;
@@ -19,7 +22,21 @@
     --line: rgba(37,245,154,0.16);
     --glass: rgba(6,18,14,0.62);
     --mono: "SFMono-Regular", "JetBrains Mono", "Fira Code", ui-monospace, Consolas, Menlo, monospace;
+    --display: "Bubblegum Sans", system-ui, sans-serif;   /* whimsical face */
   }
+
+  /* whimsical Bubblegum Sans on the expressive surfaces; mono stays on the
+     terminal chrome (path bar, input) so it still reads as a real console */
+  .splash-logo, .splash-tag, .splash-intro, .splash-speech,
+  .logo, .tagline, .field-label, .eyebrow, .number, .number-label,
+  .interpretation, .decode, .bg-bubble, .bg-name-tag, .bg-chip,
+  footer, .start-activate, .splash-eyebrow {
+    font-family: var(--display);
+  }
+  /* Bubblegum Sans runs small & thin — nudge sizes/spacing to compensate */
+  .bg-bubble { font-size: 15px; letter-spacing: .2px; }
+  .number { letter-spacing: 1px; }
+  .decode { letter-spacing: 2px; }
 
   * { box-sizing: border-box; }
 
