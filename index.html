@@ -34,9 +34,15 @@
     font-family: var(--display);
   }
   /* Bubblegum Sans runs small & thin — nudge sizes/spacing to compensate */
-  .bg-bubble { font-size: 15px; letter-spacing: .2px; }
+  .bg-bubble {
+    font-size: 17.5px; letter-spacing: .2px; line-height: 1.4;
+    max-height: clamp(120px, 30vh, 280px); overflow-y: auto;   /* keeps the box from growing past one screen */
+  }
   .number { letter-spacing: 1px; }
   .decode { letter-spacing: 2px; }
+  /* the big number stays hidden while he builds up to it, then drops in */
+  .result .number, .result .number-label { transition: opacity .4s ease, transform .4s ease; }
+  .result.num-hidden .number, .result.num-hidden .number-label { opacity: 0; transform: translateY(12px); }
 
   * { box-sizing: border-box; }
 
@@ -128,8 +134,15 @@
   .dot { width: 11px; height: 11px; border-radius: 50%; opacity: .9; }
   .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
   .bar .path {
-    margin-left: 8px; color: var(--muted); font-size: 12px; letter-spacing: .5px;
+    margin-left: 8px; color: var(--green); font-family: var(--display);
+    font-size: 15px; letter-spacing: 1px;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* the bar plays a quick "boot" then folds away to free the screen */
+  .bar.boot-done {
+    max-height: 0; padding-top: 0; padding-bottom: 0; opacity: 0;
+    border-bottom-color: transparent; overflow: hidden;
+    transition: max-height .55s ease, padding .55s ease, opacity .45s ease;
   }
   .bar .live {
     margin-left: auto; color: var(--green); font-size: 11px; letter-spacing: 1.5px;
@@ -643,16 +656,15 @@
 
   <div class="stage">
     <main class="console">
-      <div class="bar">
+      <div class="bar" id="bar">
         <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-        <span class="path">~/ledger/decoder — coded.sh</span>
+        <span class="path">CODED</span>
         <span class="live">DECRYPTING</span>
       </div>
 
       <div class="body">
         <header>
           <h1 class="logo">CODED</h1>
-          <div class="tagline">decrypting the ledger of reality<span class="cur">_</span></div>
         </header>
 
         <div>
@@ -1605,17 +1617,26 @@ or  a wendy's receipt"></textarea>
     scanner.classList.remove("on");   // beam off — result kicks out
     terminal.classList.remove("show");
     preview.classList.remove("show");
-    result.classList.add("show");
+    // show the card but HOLD the number back — he builds up to it first
+    clearNumTimers();
+    resultNumber.classList.remove("long", "counting", "bump");
+    resultNumber.textContent = "";
+    result.classList.add("show", "num-hidden");
     result.scrollTop = 0;
-    if (R.num) {
-      // easter egg: an "exact" decimal that runs right off the screen
-      clearNumTimers();
-      resultNumber.classList.remove("counting", "bump");
-      resultNumber.classList.add("long");
-      resultNumber.textContent = R.num;
-    } else {
-      resultNumber.classList.remove("long");
-      playNumber(lore.seq);
+
+    // the number only drops in once he finishes saying the decode
+    function dropNumber() {
+      result.classList.remove("num-hidden");
+      if (R.num) {
+        // easter egg: an "exact" decimal that runs right off the screen
+        clearNumTimers();
+        resultNumber.classList.remove("counting", "bump");
+        resultNumber.classList.add("long");
+        resultNumber.textContent = R.num;
+      } else {
+        resultNumber.classList.remove("long");
+        playNumber(lore.seq);
+      }
     }
 
     lastShareText =
@@ -1624,7 +1645,8 @@ or  a wendy's receipt"></textarea>
       "  ·  peer-reviewed by the community\n" +
       "decoded with CODED — it always equals 589";
 
-    if (window.__bgOnDecode) window.__bgOnDecode(R);   // BearableGuy123 narrates it
+    if (window.__bgOnDecode) window.__bgOnDecode(R, dropNumber);   // he narrates, then the number lands
+    else setTimeout(dropNumber, 500);
   }
 
   function decode() {
@@ -1779,6 +1801,9 @@ or  a wendy's receipt"></textarea>
     splash.classList.add("hidden");
     setTimeout(function () { if (input) input.focus(); }, 350);
     if (window.__bgActivate) window.__bgActivate();   // bring BearableGuy123 online
+    // the titlebar "boots" briefly, then folds away to free the screen
+    var bar = document.getElementById("bar");
+    if (bar) setTimeout(function () { bar.classList.add("boot-done"); }, 1700);
   }
   if (startBtn) startBtn.addEventListener("click", startApp);
   if (startActivate) startActivate.addEventListener("click", startApp);
@@ -1846,19 +1871,20 @@ or  a wendy's receipt"></textarea>
     if (p && p.then) p.then(function () { setTimeout(function () { try { bgVideo.pause(); } catch (e) {} }, 90); }).catch(function () {});
   }
 
-  function bgSpeak(text) {
-    if (!bgPod.classList.contains("show")) return;
+  function bgSpeak(text, done) {
+    if (!bgPod.classList.contains("show")) { if (typeof done === "function") done(); return; }
     clearTimeout(bgHideTimer);
     bgBubble.classList.add("show");
     bgBubble.textContent = "";
     bgFace(true);
-    var i = 0;
+    var i = 0, fired = false;
     (function typ() {
       if (i <= text.length) {
         bgBubble.textContent = text.slice(0, i); i++;
         setTimeout(typ, 16 + Math.random() * 34);
       } else {
         bgFace(false);
+        if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
         // keep longer answers on screen long enough to actually read them
         var readMs = Math.min(22000, Math.max(6000, text.length * 75));
         bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, readMs);
@@ -2087,15 +2113,16 @@ or  a wendy's receipt"></textarea>
       "scanning the pattern under your words…"
     ]));
   }
-  // …and delivers the verdict as the result lands, then settles.
-  // the interpretation panel is gone now, so HE says the whole decode.
-  function bgOnDecode(R) {
-    if (!bgPod.classList.contains("show")) return;
+  // …and delivers the verdict as the result lands. the interpretation panel
+  // is gone, so HE says the whole decode — building up to the number, which
+  // only drops in (via `done`) once he finishes talking.
+  function bgOnDecode(R, done) {
+    if (!bgPod.classList.contains("show")) { if (typeof done === "function") done(); return; }
     bgBusyActive = false;   // release — this line is the last thing he says
     var n = (R && R.num) ? R.num : "589";
     var opener = pick(["decoded. ", "tick… tick… ", "there it is. ", "i ran it myself. ", "the pattern held. "]);
-    var body = (R && R.plain) ? R.plain : ("it reads " + n + ". it was always going to.");
-    bgSpeak(opener + body);
+    var body = (R && R.plain) ? truncate(R.plain, 220) : ("it reads " + n + ". it was always going to.");
+    bgSpeak(opener + body, done);
   }
 
   function bgActivate() {
