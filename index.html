@@ -8,7 +8,7 @@
 <meta name="description" content="Drop in anything. CODED finds the hidden pattern. It always equals 589." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Bangers&family=Luckiest+Guy&family=Monoton&family=Orbitron:wght@800&family=Bungee&family=Shrikhand&family=Rubik+Bubbles&family=Titan+One&display=swap" rel="stylesheet">
 <style>
   :root {
     --bg: #02060b;
@@ -373,6 +373,28 @@
   @keyframes scanSweepX { from { left: 5%; } to { left: 95%; } }
   @keyframes scanBlink { 50% { opacity: 0.25; } }
 
+  /* ---- the "calculator" that pops out while he thinks ---- */
+  .calc {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%) scale(.82);
+    width: min(360px, 86%); z-index: 8;
+    background: rgba(2,12,8,0.97); border: 1px solid rgba(37,245,154,0.5);
+    border-radius: 14px; padding: 15px 17px; text-align: center;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.6), 0 0 30px rgba(37,245,154,0.18);
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity .2s ease, transform .26s cubic-bezier(.2,.9,.3,1.5);
+  }
+  .calc.show { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(1); }
+  .calc-title { font-family: var(--mono); font-size: 10.5px; letter-spacing: 2px; color: var(--green); text-transform: uppercase; }
+  .calc-readout {
+    font-family: var(--mono); font-weight: 800; font-size: 40px; color: var(--blue);
+    margin: 8px 0 6px; letter-spacing: 4px; text-shadow: 0 0 16px rgba(54,163,255,0.5);
+  }
+  .calc-rows { font-family: var(--mono); font-size: 11px; color: var(--muted); line-height: 1.55; min-height: 4.4em; text-align: left; }
+  .calc-rows .ok { color: var(--green); float: right; }
+  .calc-bar { margin-top: 8px; height: 6px; border-radius: 6px; background: rgba(37,245,154,0.12); overflow: hidden; }
+  .calc-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), #6bffc0); transition: width .25s linear; }
+
   .eyebrow { font-size: 10.5px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
   .number {
     font-weight: 800;
@@ -400,6 +422,23 @@
     animation: none;            /* hold steady so the tail just disappears */
   }
   .number-label { font-size: 12.5px; color: var(--blue); letter-spacing: 1.5px; }
+  /* the big number "detonates" when it lands */
+  .number.boom { animation: numBoom .55s cubic-bezier(.2,.9,.3,1.5); }
+  @keyframes numBoom {
+    0%   { transform: scale(.4);  opacity: 0; filter: blur(6px); }
+    55%  { transform: scale(1.18); opacity: 1; filter: blur(0); }
+    100% { transform: scale(1); }
+  }
+  /* the number wears a different display font depending on the question */
+  .number.f-bangers  { font-family: "Bangers", system-ui; letter-spacing: 3px; }
+  .number.f-luckiest { font-family: "Luckiest Guy", system-ui; letter-spacing: 1px; }
+  .number.f-monoton  { font-family: "Monoton", system-ui; font-weight: 400; }
+  .number.f-orbitron { font-family: "Orbitron", sans-serif; }
+  .number.f-bungee   { font-family: "Bungee", system-ui; font-size: clamp(46px, 12vh, 88px); }
+  .number.f-shrikhand{ font-family: "Shrikhand", system-ui; font-weight: 400; }
+  .number.f-rubikb   { font-family: "Rubik Bubbles", system-ui; font-weight: 400; }
+  .number.f-titan    { font-family: "Titan One", system-ui; }
+  .number.f-bubble   { font-family: "Bubblegum Sans", system-ui; }
   .interpretation { margin: 12px auto 0; max-width: 46ch; font-size: 14.5px; line-height: 1.55; color: var(--ink); }
   .interpretation b { color: var(--gold); }
 
@@ -656,13 +695,13 @@
     <main class="console">
       <div class="bar" id="bar">
         <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
-        <span class="path">CODED</span>
-        <span class="live">DECRYPTING</span>
+        <span class="path">CODED — ledger decoder</span>
+        <span class="live">BOOTING</span>
       </div>
 
       <div class="body">
         <div>
-          <textarea id="input" placeholder="Drop in anything — a name, a tweet, a grocery list. Hit DECODE."></textarea>
+          <textarea id="input" placeholder="give me anything — a name, a phrase, a receipt. i'll find the number inside it…"></textarea>
         </div>
 
         <div class="controls">
@@ -723,6 +762,14 @@
               <button class="ghost" id="againBtn">↻ Again</button>
             </div>
           </section>
+
+          <!-- "calculator" that pops out and crunches while he thinks -->
+          <div class="calc" id="calc" aria-hidden="true">
+            <div class="calc-title" id="calcTitle">RUNNING LEDGER ALIGNMENT</div>
+            <div class="calc-readout" id="calcReadout">···</div>
+            <div class="calc-rows" id="calcRows"></div>
+            <div class="calc-bar"><i id="calcBarFill"></i></div>
+          </div>
 
           <!-- uploaded image (stays on your device — nothing is sent anywhere) -->
           <div class="preview" id="preview">
@@ -1595,50 +1642,170 @@
     return { label: label, html: html, plain: stripTags(html) };
   }
 
-  function reveal(text) {
+  /* ============================================================
+     THE DECODE PERFORMANCE — he reacts, "calculates", sometimes
+     fumbles the number, then detonates 589.
+     ============================================================ */
+  var calcEl = document.getElementById("calc");
+  var calcReadout = document.getElementById("calcReadout");
+  var calcRows = document.getElementById("calcRows");
+  var calcBarFill = document.getElementById("calcBarFill");
+  var calcTitle = document.getElementById("calcTitle");
+  var calcTimer = null, calcRowTimer = null;
+  var CALC_STEPS = ["tokenizing input", "mapping to ledger ordinals", "folding 1·2·3 → 3·2·1",
+    "checking escrow constant Λ", "cross-referencing the 589 lattice", "reconciling with consensus"];
+
+  function calcStart() {
+    calcEl.classList.add("show"); calcEl.setAttribute("aria-hidden", "false");
+    calcTitle.textContent = "RUNNING LEDGER ALIGNMENT";
+    calcRows.innerHTML = ""; calcBarFill.style.width = "0%";
+    clearInterval(calcTimer);
+    calcTimer = setInterval(function () { calcReadout.textContent = "" + (((Math.random() * 900) + 100) | 0); }, 55);
+    var k = 0; clearInterval(calcRowTimer);
+    calcRowTimer = setInterval(function () {
+      if (k < CALC_STEPS.length) {
+        var row = document.createElement("div");
+        row.innerHTML = "› " + CALC_STEPS[k] + " <span class='ok'>ok</span>";
+        calcRows.appendChild(row);
+        calcBarFill.style.width = Math.round(((k + 1) / CALC_STEPS.length) * 100) + "%";
+        k++;
+      } else { clearInterval(calcRowTimer); }
+    }, 300);
+  }
+  function calcStop() {
+    clearInterval(calcTimer); calcTimer = null;
+    clearInterval(calcRowTimer); calcRowTimer = null;
+    calcBarFill.style.width = "100%";
+    calcTitle.textContent = "✓ ALIGNMENT LOCKED"; calcReadout.textContent = "✓";
+    setTimeout(function () { calcEl.classList.remove("show"); calcEl.setAttribute("aria-hidden", "true"); }, 480);
+  }
+
+  // the big number wears a different display font depending on the question
+  var NUM_FONTS = ["f-bangers", "f-luckiest", "f-monoton", "f-orbitron", "f-bungee", "f-shrikhand", "f-rubikb", "f-titan", "f-bubble"];
+  function hashStr(s) { var h = 0, i; s = s || "589"; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+  function setNumberFont(text) {
+    for (var i = 0; i < NUM_FONTS.length; i++) resultNumber.classList.remove(NUM_FONTS[i]);
+    resultNumber.classList.add(NUM_FONTS[hashStr(text) % NUM_FONTS.length]);
+  }
+  function revealNumber(val, text, isLong) {
+    result.classList.add("show"); result.classList.remove("num-hidden");
+    clearNumTimers();
+    resultNumber.classList.remove("counting", "bump");
+    setNumberFont(text);
+    if (isLong) resultNumber.classList.add("long"); else resultNumber.classList.remove("long");
+    resultNumber.textContent = val;
+    resultNumber.classList.remove("boom"); void resultNumber.offsetWidth; resultNumber.classList.add("boom");
+  }
+
+  // sequence runner: speak steps wait for him to finish; do/wait steps are timed
+  function bgRun(steps, doneAll) {
+    var idx = 0;
+    (function next() {
+      if (idx >= steps.length) { if (doneAll) doneAll(); return; }
+      var s = steps[idx++];
+      if (s.speak !== undefined) bgSpeak(s.speak, function () { setTimeout(next, s.after || 0); });
+      else if (s.do) { s.do(); setTimeout(next, s.after || 0); }
+      else setTimeout(next, s.after || 0);
+    })();
+  }
+
+  // a live "what i see" reaction so each decode feels alive
+  function bgRead(text) {
+    var d = detect(text);
+    if (d.people.length) { var p = d.people[0]; return p.villain
+      ? "you put " + p.name + " in here. bold. that saga always ends the same way."
+      : "i see " + p.name + " in this. good eye — they're part of the pattern."; }
+    if (d.has589) return "you already wrote 589. you're not even hiding it.";
+    if (d.gloss.length) return "you speak the dialect. then you know where this lands.";
+    if (d.isQ) return "a question. cute. questions are clues lying face-down.";
+    if (d.swears) return "strong words. the ledger's heard worse. noted.";
+    if (d.neg) return "there's weight in this one. let me put it on the scale.";
+    if (d.pos) return "bullish energy. i can feel it from here.";
+    return pick(["there's a pattern under this. there always is.",
+      "every word in here has an ordinal. let me total them.",
+      "nothing in here is random. let me prove it."]);
+  }
+
+  var DX_OPEN = ["hm. you actually brought me something.", "okay. let's see what you really said.",
+    "alright — eyes on it.", "you typed it. now i read it.", "oh, this one's interesting."];
+  var DX_CALC = ["give me a second. let me run it…", "let me calculate. don't blink…",
+    "okay, i've got this. calculating…", "hold on — feeding it to the ledger…"];
+  var DX_THINK = ["thinking…", "almost… the pattern's surfacing…", "settling…", "generating…", "tick… tick…"];
+  var DX_WRONG = ["wait. that says {N}. that's not right.", "hm. {N}? unacceptable. hold on.",
+    "{N}?? no. the ledger doesn't make mistakes. i do. one sec.", "ugh — {N}. off by a couple. let me fix it."];
+  var DX_FIX = ["the escrow keeps a few in reserve for exactly this. grab two from liquidity…",
+    "borrow two from the escrow — it'll never miss them…",
+    "carry the two i left in the 589 lattice…",
+    "add back the two the alignment constant was holding…"];
+  var DX_REVEAL = ["there. 589. always was.", "589. told you.",
+    "there it is. 589. peer-reviewed by four million nodes while you waited.",
+    "589. don't act surprised.", "boom. 589."];
+  var DX_REVEAL_EGG = ["there it is — {N}. exactly that. to the decimal.",
+    "the ledger doesn't round. {N}. that's the reading."];
+  function fillN(s, n) { return s.replace(/\{N\}/g, n); }
+
+  // compute the result + share text, but DON'T show the number yet
+  function prepareReveal(text) {
     var lore = pick(LORE);
     var conf = pick(["100%", "100%", "100%", "101%", "∞%", "99.9% (rounding in our favor)"]);
     var R = reason(text);
     resultNumberLabel.textContent = R.label;
     interpretation.innerHTML = R.html;
     confBadge.textContent = "CONFIDENCE: " + conf;
-
     var cert = certificate(text, lore);
     proof.textContent = cert;
-
-    scanner.classList.remove("on");   // beam off — result kicks out
+    scanner.classList.remove("on");
     terminal.classList.remove("show");
     preview.classList.remove("show");
-    // show the card but HOLD the number back — he builds up to it first
+    result.classList.remove("show");
     clearNumTimers();
-    resultNumber.classList.remove("long", "counting", "bump");
+    resultNumber.classList.remove("long", "counting", "bump", "boom");
     resultNumber.textContent = "";
-    result.classList.add("show", "num-hidden");
-    result.scrollTop = 0;
-
-    // the number only drops in once he finishes saying the decode
-    function dropNumber() {
-      result.classList.remove("num-hidden");
-      if (R.num) {
-        // easter egg: an "exact" decimal that runs right off the screen
-        clearNumTimers();
-        resultNumber.classList.remove("counting", "bump");
-        resultNumber.classList.add("long");
-        resultNumber.textContent = R.num;
-      } else {
-        resultNumber.classList.remove("long");
-        playNumber(lore.seq);
-      }
-    }
-
     lastShareText =
       cert + "\n\n→  " + (R.num || "589") + "   (" + R.label + ")\n" +
       R.plain + "\nconfidence: " + conf +
       "  ·  peer-reviewed by the community\n" +
       "decoded with CODED — it always equals 589";
+    return { R: R, lore: lore };
+  }
 
-    if (window.__bgOnDecode) window.__bgOnDecode(R, dropNumber);   // he narrates, then the number lands
-    else setTimeout(dropNumber, 500);
+  // the whole show, used by both text and image decodes
+  function runDecodeShow(text, isImage) {
+    var prep = prepareReveal(text);
+    var R = prep.R;
+    var steps = [];
+    bgBusyActive = true;   // he stays animated ("thinking") through the build-up
+
+    if (isImage) {
+      steps.push({ speak: pick(["scanned. now i read what's actually in it…", "captured. let me total what i'm seeing…"]), after: 220 });
+    } else {
+      steps.push({ speak: pick(DX_OPEN), after: 170 });
+      steps.push({ speak: bgRead(text), after: 170 });
+      steps.push({ speak: pick(DX_CALC), after: 120 });
+      steps.push({ do: calcStart, after: 2000 });
+      steps.push({ do: calcStop, after: 620 });
+    }
+    steps.push({ speak: pick(DX_THINK), after: 320 });
+
+    if (R.num) {                                   // easter-egg exact value — no fumble
+      steps.push({ do: function () { revealNumber(R.num, text, true); bgBusyActive = false; }, after: 450 });
+      steps.push({ speak: fillN(pick(DX_REVEAL_EGG), R.num), after: 120 });
+    } else if (!isImage && Math.random() < 0.38) {  // the "oops, that's 587…" comedy
+      var wrong = pick(["586", "587", "588", "590", "591", "592"]);
+      steps.push({ do: function () { revealNumber(wrong, text, false); }, after: 360 });
+      steps.push({ speak: fillN(pick(DX_WRONG), wrong), after: 240 });
+      steps.push({ speak: pick(DX_FIX), after: 220 });
+      steps.push({ do: function () { revealNumber("589", text, false); bgBusyActive = false; }, after: 320 });
+      steps.push({ speak: pick(DX_REVEAL), after: 130 });
+    } else {
+      steps.push({ do: function () { revealNumber("589", text, false); bgBusyActive = false; }, after: 380 });
+      steps.push({ speak: pick(DX_REVEAL), after: 130 });
+    }
+    steps.push({ speak: R.plain });                 // the elaboration / the meat
+
+    bgRun(steps, function () {
+      running = false; decodeBtn.disabled = false; decodeBtn.textContent = "DECODE";
+    });
   }
 
   function decode() {
@@ -1653,12 +1820,8 @@
     running = true;
     decodeBtn.disabled = true;
     decodeBtn.textContent = "DECODING";
-    runAnalysis(text, function () {
-      reveal(text);
-      running = false;
-      decodeBtn.disabled = false;
-      decodeBtn.textContent = "DECODE";
-    });
+    hint.style.display = "none";
+    runDecodeShow(text, false);
   }
 
   // Decode an uploaded image. The file never leaves the browser — it's read
@@ -1670,7 +1833,6 @@
     decodeBtn.disabled = true;
     decodeBtn.textContent = "SCANNING";
     hint.style.display = "none";
-    if (window.__bgOnDecodeStart) window.__bgOnDecodeStart();   // BG123 narrates the scan
     result.classList.remove("show");
     terminal.classList.remove("show"); terminal.innerHTML = "";
     previewImg.src = src;
@@ -1678,17 +1840,14 @@
     if (!reduce) { scanner.classList.add("on"); preview.classList.add("scanning"); }
     var dur = reduce ? 300 : 2600;
     setTimeout(function () {
-      // beams off, freeze the tint, flash CAPTURED, THEN kick out the verdict
+      // beams off, freeze the tint, flash CAPTURED, THEN he reads it out
       scanner.classList.remove("on");
       preview.classList.remove("scanning");
       captureFlash.textContent = pick(CAPTURE_WORDS);
       captureFlash.classList.add("show");
       setTimeout(function () {
         captureFlash.classList.remove("show");
-        reveal("🖼 " + (name || "image") + " — scanned");
-        running = false;
-        decodeBtn.disabled = false;
-        decodeBtn.textContent = "DECODE";
+        runDecodeShow("🖼 " + (name || "image") + " — scanned", true);
       }, reduce ? 250 : 760);
     }, dur);
   }
@@ -1710,12 +1869,14 @@
     lastRun = null;
     scanner.classList.remove("on");
     captureFlash.classList.remove("show");
-    clearNumTimers(); resultNumber.classList.remove("counting", "bump", "long");
+    clearNumTimers(); resultNumber.classList.remove("counting", "bump", "long", "boom");
     resultNumber.textContent = "589";
+    if (calcTimer) { clearInterval(calcTimer); calcTimer = null; }
+    if (calcRowTimer) { clearInterval(calcRowTimer); calcRowTimer = null; }
+    calcEl.classList.remove("show");
     terminal.classList.remove("show"); terminal.innerHTML = "";
     preview.classList.remove("show", "scanning"); previewImg.removeAttribute("src");
     result.classList.remove("show");
-    hint.style.display = "";
     input.focus();
   });
   copyBtn.addEventListener("click", function () {
@@ -2141,11 +2302,13 @@
     if (bgAsk.classList.contains("show")) setTimeout(function () { bgInput.focus(); }, 30);
   }
   function bgSendMsg() {
+    if (running) return;   // don't interrupt a decode in progress
     var t = bgInput.value.trim(); if (!t) return;
     bgInput.value = "";
     bgSpeak(bgAnswer(t));
   }
   function bgAskChip(q) {
+    if (running) return;
     if (!bgPod.classList.contains("show")) return;
     if (!bgAsk.classList.contains("show")) bgToggleAsk();
     bgSpeak(bgAnswer(q));
