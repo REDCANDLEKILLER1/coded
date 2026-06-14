@@ -604,22 +604,23 @@
   /* ============================================================
      BEARABLEGUY123 — embedded host (his head narrates the output)
      ============================================================ */
-  /* he lives in the top-left of the output window and fills the leftover room */
+  /* he lives in the top-left of the output window; his bubble grows with what he says */
   .bg-host {
     display: none; margin: 0 0 10px; min-height: 0;
     border: 1px solid var(--line); border-radius: 14px;
     background: rgba(3,11,8,0.55); padding: 9px 10px;
   }
-  .bg-host.show { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-  .bg-host-row { display: flex; align-items: stretch; gap: 11px; flex: 1 1 auto; min-height: 0; }
+  .bg-host.show { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  .bg-host-row { display: flex; align-items: flex-start; gap: 11px; min-height: 0; }
   .bg-bubble {
-    flex: 1 1 auto; min-height: 56px; align-self: stretch;
+    flex: 1 1 auto; align-self: flex-start; min-height: 0;
+    max-height: clamp(110px, 40vh, 380px); overflow-y: auto;   /* grow with the dialog, then scroll */
     background: rgba(4,12,10,0.96); border: 1px solid rgba(37,245,154,0.3);
     border-radius: 14px; border-bottom-left-radius: 4px;
     padding: 10px 13px; color: var(--ink); font-size: 13px; line-height: 1.5;
     white-space: pre-wrap; word-break: break-word;
     box-shadow: 0 10px 30px rgba(0,0,0,0.45), 0 0 22px rgba(37,245,154,0.08);
-    display: none; overflow-y: auto;
+    display: none;
   }
   .bg-bubble.show { display: block; animation: kickout .3s cubic-bezier(.2,.9,.3,1.2); }
   .bg-head-win { position: relative; width: 58px; height: 58px; flex: 0 0 auto; cursor: pointer; align-self: flex-start; }
@@ -1784,6 +1785,8 @@
 
   // the whole show, used by both text and image decodes
   function runDecodeShow(text, isImage) {
+    clearTimeout(bgIdleTimer);   // hush the ambient chatter during the show
+    bgDecodes++;
     var prep = prepareReveal(text);
     var R = prep.R;
     var steps = [];
@@ -1994,6 +1997,7 @@
   var bgInput = document.getElementById("bgInput");
   var bgSend = document.getElementById("bgSend");
   var bgVideo = null, bgGreeted = false, bgHideTimer = null, bgTypeTimer = null;
+  var bgIdleTimer = null, bgSpeaking = false, bgDecodes = 0;
 
   function bgMountAvatar() {
     if (!BG123_VIDEO_URL) return;   // keep the fallback face
@@ -2043,6 +2047,8 @@
     // cancel any in-flight line so two typewriters never fight over the bubble
     clearTimeout(bgHideTimer);
     clearTimeout(bgTypeTimer); bgTypeTimer = null;
+    clearTimeout(bgIdleTimer);          // he's talking now — push back the idle chatter
+    bgSpeaking = true;
     bgBubble.classList.add("show");
     bgBubble.textContent = "";
     bgFace(true);
@@ -2057,9 +2063,11 @@
       } else {
         bgBubble.scrollTop = bgBubble.scrollHeight;
         bgFace(false);
+        bgSpeaking = false;
         if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
         var readMs = Math.min(22000, Math.max(6000, n * 70));
         bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, readMs);
+        bgScheduleIdle();               // line done — arm the next bit of ambient chatter
       }
     })();
   }
@@ -2297,6 +2305,83 @@
     bgSpeak(opener + body, done);
   }
 
+  /* ============================================================
+     AMBIENT CHATTER — he won't shut up, and that's the point.
+     When nothing's happening he muses, prods, drops lore, breaks
+     the fourth wall — picked from context (time of day, whether
+     you've decoded yet, etc.).
+     ============================================================ */
+  var BG_IDLE_BASE = [
+    "tick… tick…",
+    "the ledger closed another block while you sat there. that's the fourth since you blinked.",
+    "i'm not bored. i'm a bear. we wait. it's the whole brand.",
+    "every number you've ever seen was just 589 in a trench coat.",
+    "i drew a comic in 2017 and people are still arguing about it. legendary, frankly.",
+    "you can tap my head, you know. i don't bite. i decode.",
+    "somewhere, right now, someone is selling the bottom. don't be them.",
+    "i could tell you the next clue, but the riddle has a union and they'd grieve it.",
+    "fun fact: there is no fun fact. there's just 589. that's the fact. it's fun to me.",
+    "i've been called a prophet and a grift in the same thread. both paid the same: nothing.",
+    "the escrow unlocked a billion zerp this month. relax, it relocks most of it. probably.",
+    "i'm watching the order book so you don't have to. it says: 589.",
+    "you ever stare at a price chart so long it stares back? i live there.",
+    "consensus reached. on what? everything. the answer's still 589.",
+    "i'm the only bear that's bullish. think about that. don't think too hard.",
+    "if you squint at your username, it's in there too. the number. it's always in there.",
+    "people ask if i'm david schwartz. i ask if they're okay. neither of us answers.",
+    "the two-headed snake guy thinks he invented riddles. i was confusing people first.",
+    "i'd check your wallet, but the seed phrase is yours and yours alone. never tell me. never tell anyone.",
+    "four million nodes agree on the truth every few seconds. democracy could never.",
+    "i'm not saying the times square ball had 589 bulbs. okay i am saying that.",
+    "still here. still a bear. still right.",
+    "the gap between what you typed and 589 is exactly the gap the ledger keeps in reserve. wild, huh.",
+    "i once offered one xrp for one btc on the open book just to feel something."
+  ];
+  var BG_IDLE_NUDGE = [   // before they've decoded anything
+    "you gonna feed me a word, or just admire the bear?",
+    "type something up there. anything. a name, a snack, your ex's initials. i'll find the number.",
+    "the search bar's right there. it doesn't bite either. go on.",
+    "i do this for a living. well, i do this. give me something to decode.",
+    "blank input. bold artistic choice. still resolves to 589, but show me you mean it."
+  ];
+  var BG_IDLE_POST = [   // after at least one decode
+    "want to go again? the number's the same but the journey's different. mostly.",
+    "you saw it land. 589. tell a friend. start a thread. i'll wait — waiting's my cardio.",
+    "that one decoded clean. some of them i have to grab two from liquidity. you caught me on a good day.",
+    "feed me another. i'm just getting warmed up and frankly so is the ledger.",
+    "you've decoded " + "a few" + " now. each one ended where they all end. you're learning."
+  ];
+  var BG_IDLE_NIGHT = [
+    "it's late. the ledger never sleeps. neither do i. bears are nocturnal when the charts are red.",
+    "burning the midnight oil? the only thing that compounds at this hour is conviction. and 589.",
+    "go to bed. or don't. the number will be 589 in the morning regardless."
+  ];
+  var BG_IDLE_MORN = [
+    "gm. the most bullish two letters in the language. they fold to 589 before the coffee does.",
+    "morning. the ledger already closed ten thousand blocks before you found your slippers.",
+    "early bird gets the… 589. the saying needs work but the number's solid."
+  ];
+  function bgIdlePool() {
+    var pool = BG_IDLE_BASE.slice();
+    var hr = new Date().getHours();
+    if (hr >= 23 || hr < 5) pool = pool.concat(BG_IDLE_NIGHT);
+    else if (hr < 11) pool = pool.concat(BG_IDLE_MORN);
+    pool = pool.concat(bgDecodes === 0 ? BG_IDLE_NUDGE : BG_IDLE_POST);
+    return pool;
+  }
+  function bgScheduleIdle() {
+    clearTimeout(bgIdleTimer);
+    bgIdleTimer = setTimeout(bgIdleSpeak, 9000 + Math.random() * 11000);   // ~9–20s of quiet, then he pipes up
+  }
+  function bgIdleSpeak() {
+    // never talk over a decode, an answer, or while they're typing
+    if (!bgPod.classList.contains("show") || running || bgSpeaking ||
+        document.activeElement === bgInput || document.activeElement === input) {
+      bgScheduleIdle(); return;
+    }
+    bgSpeak(pick(bgIdlePool()));   // bgSpeak re-arms the idle timer when it finishes
+  }
+
   function bgActivate() {
     bgPod.classList.add("show"); bgPod.setAttribute("aria-hidden", "false");
     bgPrime();
@@ -2310,6 +2395,7 @@
         ]));
       }, 650);
     }
+    bgScheduleIdle();
   }
   function bgToggleAsk() {
     bgAsk.classList.toggle("show");
