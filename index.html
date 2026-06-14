@@ -192,8 +192,11 @@
   .field-label::before { content: "› "; color: var(--green); font-weight: 800; }
   textarea {
     width: 100%;
-    height: clamp(44px, 7vh, 68px);
+    height: 46px;                                  /* one line; JS grows it as you type */
+    min-height: 46px;
+    max-height: clamp(120px, 30vh, 240px);         /* then it caps and scrolls */
     resize: none;
+    overflow-y: auto;
     background: rgba(3,12,9,0.85);
     border: 1.5px solid rgba(37,245,154,0.55);
     border-radius: 11px;
@@ -224,10 +227,10 @@
   .search-field { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
   .search-field textarea { padding-left: 38px; }
   .search-ico {
-    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    position: absolute; left: 12px; top: 23px; transform: translateY(-50%);
     font-size: 15px; opacity: .65; pointer-events: none; z-index: 1;
   }
-  .search .decode { flex: 0 0 auto; align-self: stretch; padding: 0 16px; }
+  .search .decode { flex: 0 0 auto; align-self: flex-end; height: 46px; padding: 0 16px; }
 
   .controls { display: flex; gap: 9px; flex: 0 0 auto; flex-wrap: wrap; }
   button.decode {
@@ -1981,10 +1984,11 @@
     rd.readAsDataURL(f);
     imgInput.value = "";   // let the same file be picked again
   });
-  randomBtn.addEventListener("click", function () { input.value = pick(SAMPLES); decode(); });
+  randomBtn.addEventListener("click", function () { input.value = pick(SAMPLES); autoGrowInput(); decode(); });
   againBtn.addEventListener("click", function () { (lastRun || decode)(); });
   clearBtn.addEventListener("click", function () {
     input.value = "";
+    input.style.height = "";   // back to one line
     lastRun = null;
     scanner.classList.remove("on");
     captureFlash.classList.remove("show");
@@ -2013,6 +2017,12 @@
   input.addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); decode(); }
   });
+  // grow the field to fit what you type (CSS max-height caps it, then it scrolls)
+  function autoGrowInput() {
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+  }
+  input.addEventListener("input", autoGrowInput);
 
   /* ============================================================
      SPLASH SCREEN + ANIMATED START ORB
