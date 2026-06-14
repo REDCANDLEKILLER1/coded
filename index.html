@@ -219,6 +219,16 @@
   }
   textarea::placeholder { color: #6aa98d; }
 
+  /* search-bar row: [🔍 field .............] [DECODE] */
+  .search { display: flex; align-items: stretch; gap: 8px; flex: 0 0 auto; }
+  .search-field { position: relative; flex: 1 1 auto; display: flex; min-width: 0; }
+  .search-field textarea { padding-left: 38px; }
+  .search-ico {
+    position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+    font-size: 15px; opacity: .65; pointer-events: none; z-index: 1;
+  }
+  .search .decode { flex: 0 0 auto; align-self: stretch; padding: 0 16px; }
+
   .controls { display: flex; gap: 9px; flex: 0 0 auto; flex-wrap: wrap; }
   button.decode {
     flex: 1 1 auto;
@@ -700,14 +710,17 @@
       </div>
 
       <div class="body">
-        <div>
-          <textarea id="input" placeholder="give me anything — a name, a phrase, a receipt. i'll find the number inside it…"></textarea>
+        <div class="search">
+          <div class="search-field">
+            <span class="search-ico" aria-hidden="true">🔍</span>
+            <textarea id="input" placeholder="Search anything — a name, a phrase, a receipt…"></textarea>
+          </div>
+          <button class="decode" id="decodeBtn">🔍 DECODE</button>
         </div>
 
         <div class="controls">
-          <button class="decode" id="decodeBtn">DECODE</button>
-          <button class="ghost" id="imageBtn" title="Decode an image">🖼️</button>
-          <button class="ghost" id="randomBtn" title="Decode something random">🎲</button>
+          <button class="ghost" id="imageBtn" title="Decode an image">🖼️ Image</button>
+          <button class="ghost" id="randomBtn" title="Decode something random">🎲 Random</button>
           <button class="ghost icon" id="clearBtn" title="Clear" aria-label="Clear">✕</button>
         </div>
         <input type="file" id="imgInput" accept="image/*" hidden />
@@ -1952,7 +1965,8 @@
   function startApp() {
     if (splash.classList.contains("hidden")) return;
     splash.classList.add("hidden");
-    setTimeout(function () { if (input) input.focus(); }, 350);
+    // NOTE: intentionally do NOT focus the input here — on mobile that pops
+    // the keyboard and covers half the screen. Let the user tap to type.
     if (window.__bgActivate) window.__bgActivate();   // bring BearableGuy123 online
     // the titlebar "boots" briefly, then folds away to free the screen
     var bar = document.getElementById("bar");
