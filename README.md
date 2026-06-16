@@ -59,12 +59,16 @@ npm test     # headless brain tests (no browser needed)
 
 ## Art assets
 
-BG's six facial expressions hot-swap in from `assets/` when present (until then
-he falls back to the talking-loop video + CSS face):
+```
+assets/
+  avatar/   calm.png talking.png thinking.png sly.png spooked.png proud.png  (BG's 6 moods)
+  brand/    logo.png  splash.png
+  game/     ledger-block.png  riddle-tile.png   (Part 2)
+```
 
-```
-assets/bg-calm.png  bg-talking.png  bg-thinking.png  bg-sly.png  bg-spooked.png  bg-proud.png
-```
+BG's face is driven by his mood (see `brain/mood.js` → `ui/avatar.js`); while he
+speaks it flips to `talking.png`. If the art ever fails to load, the CSS fallback
+face shows through — nothing breaks.
 
 ## Deploying
 
