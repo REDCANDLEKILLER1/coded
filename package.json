@@ -1,0 +1,13 @@
+{
+  "name": "coded",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CODED — a decoder that finds 589 in anything, hosted by the bear oracle BG123. Modular, dependency-free, no build step.",
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "serve": "npx --yes serve -l 8000 .",
+    "test": "node test/brain.test.mjs"
+  },
+  "license": "MIT"
+}
