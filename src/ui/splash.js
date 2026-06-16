@@ -2,7 +2,7 @@
 // and a tap wakes the terminal. Ported from the original.
 import { els } from "./dom.js";
 
-const ORB_URL = "https://ipfs.filebase.io/ipfs/QmYATWoGweyqbkJPXkdqHbDMb5wWic3pbFrD3E2X2Jnqbz";
+const ORB_URL = "assets/avatar/talking.mp4";
 
 function splashTalk() {
   const sp = els.splashSpeech; if (!sp) return;
