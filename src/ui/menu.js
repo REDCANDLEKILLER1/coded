@@ -31,7 +31,7 @@ export function initMenu(actions) {
 
   panel.appendChild(rowAction("◇ Tutorial", () => { close(); actions.tutorial(); }, "how this works"));
   panel.appendChild(rowAction("▶ The Legend", () => { close(); actions.legend(); }, "adventure"));
-  panel.appendChild(rowAction("🎮 Games", () => { actions.games(); }, "soon"));
+  panel.appendChild(rowAction("🎮 Games", () => { close(); actions.games(); }, "play"));
   panel.appendChild(rowToggle("🔊 Sound", actions.isAudio, actions.toggleAudio));
   panel.appendChild(rowToggle("🗣 Voice", actions.isVoice, actions.toggleVoice));
   if (actions.earsSupported) panel.appendChild(rowToggle("🎤 Microphone", actions.isEars, actions.toggleEars));

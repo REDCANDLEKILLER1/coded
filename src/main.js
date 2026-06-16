@@ -8,6 +8,8 @@ import * as bubble from "./ui/bubble.js";
 import { runDecode } from "./ui/decodeShow.js";
 import { initShare, pushPermalink, readHash } from "./ui/share.js";
 import { initMenu, startTutorial } from "./ui/menu.js";
+import { openHub } from "./game/hub.js";
+import { openHunt } from "./game/hunt.js";
 import { createAttention } from "./brain/attention.js";
 import * as brain from "./brain/brain.js";
 import * as voice from "./senses/voice.js";
@@ -23,6 +25,8 @@ let running = false, greeted = false, audioOn = false;
 
 // ---- BG says a line (expression follows mood) ----
 function say(text, done) { avatar.setExpression(brain.expression()); bubble.speak(text, done); }
+// ---- BG heckles from inside a game (his bubble is behind the cartridge, so toast + voice) ----
+function gameSpeak(line) { toast(line); voice.say(line); }
 
 // ---- attention (ambient chatter) ----
 const attn = createAttention({
@@ -183,7 +187,7 @@ function wire() {
     earsSupported: ears.supported, isEars: () => !!(mic && mic.isListening()), toggleEars: toggleMic,
     tutorial: () => startTutorial((line) => say(line)),
     legend: () => { if (!els.bgAsk.classList.contains("show")) toggleAsk(); chat("adventure"); },
-    games: () => toast("games are coming in the next build — 589 hunt, ledger miner, read the riddle"),
+    games: () => openHub({ speak: gameSpeak, launch: (id) => { if (id === "hunt") openHunt({ speak: gameSpeak }); } }),
     about: () => say(brain.chat("what is 589?"))
   });
 

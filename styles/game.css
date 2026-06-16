@@ -1,0 +1,62 @@
+/* game.css — the cartridge (full-screen game modal) and the games hub.
+   Games live OVER the console so the decoder underneath is never disturbed. */
+
+.cartridge {
+  position: fixed; inset: 0; z-index: 70; display: none;
+  background: rgba(2,6,11,0.86);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  flex-direction: column; align-items: center;
+}
+.cartridge.show { display: flex; }
+.cartridge-bar {
+  width: min(680px, 100%); display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 16px; gap: 12px;
+}
+.cartridge-title { font-family: var(--display); color: var(--green); font-size: 22px; letter-spacing: 1px; }
+.cartridge-hud { color: var(--muted); font: 600 13px/1 var(--mono); letter-spacing: .5px; }
+.cartridge-close {
+  width: 38px; height: 38px; border-radius: 10px; cursor: pointer; flex: 0 0 auto;
+  background: rgba(37,245,154,0.06); border: 1px solid var(--line); color: var(--ink); font-size: 18px;
+}
+.cartridge-body { position: relative; width: min(680px, 100%); flex: 1 1 auto; overflow: hidden; }
+
+/* ---- games hub ---- */
+.hub { display: grid; grid-template-columns: 1fr; gap: 12px; padding: 16px; width: min(560px, 100%); margin: 0 auto; }
+.hub-card {
+  display: flex; align-items: center; gap: 14px; cursor: pointer; text-align: left;
+  background: rgba(6,18,14,0.6); border: 1px solid var(--line); border-radius: 16px; padding: 14px;
+  color: var(--ink); transition: .15s;
+}
+.hub-card:hover { border-color: rgba(37,245,154,0.45); transform: translateY(-1px); }
+.hub-card img { width: 64px; height: 64px; object-fit: contain; border-radius: 10px; flex: 0 0 auto; }
+.hub-card .hub-glyph { width: 64px; height: 64px; display: grid; place-items: center; font-family: var(--display); font-size: 30px; color: var(--green); background: rgba(37,245,154,0.06); border-radius: 10px; }
+.hub-name { font-family: var(--display); font-size: 19px; color: var(--ink); }
+.hub-desc { color: var(--muted); font-size: 12.5px; line-height: 1.35; margin-top: 2px; }
+.hub-card.soon { opacity: .6; }
+.hub-card.soon .hub-name::after { content: " · soon"; color: var(--gold); font-size: 12px; }
+
+/* ---- 589 Hunt ---- */
+.hunt-field { position: absolute; inset: 0; overflow: hidden; touch-action: manipulation; }
+.hunt-digit {
+  position: absolute; top: -60px; font-family: var(--display); font-weight: 800;
+  font-size: 38px; cursor: pointer; user-select: none; will-change: transform;
+  color: var(--muted); text-shadow: 0 0 14px rgba(37,245,154,0.25);
+}
+.hunt-digit.target { color: var(--green); text-shadow: 0 0 18px rgba(37,245,154,0.7); }
+.hunt-digit.hit { color: var(--gold); transform: scale(1.5); opacity: 0; transition: .2s; }
+.hunt-digit.bad { color: var(--danger); transition: .12s; }
+.hunt-seq { position: absolute; top: 10px; left: 0; right: 0; text-align: center; pointer-events: none; }
+.hunt-seq b { font-family: var(--display); font-size: 26px; letter-spacing: 8px; }
+.hunt-seq .done { color: var(--green); } .hunt-seq .next { color: var(--gold); } .hunt-seq .todo { color: var(--muted); opacity: .5; }
+.hunt-flash {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
+  font-family: var(--display); font-size: 40px; color: var(--green); opacity: 0;
+}
+.hunt-flash.show { animation: huntflash .7s ease; }
+@keyframes huntflash { 0% { opacity: 0; transform: scale(.8); } 30% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.2); } }
+.hunt-start { position: absolute; inset: 0; display: grid; place-items: center; }
+.hunt-start button {
+  font-family: var(--display); font-size: 22px; color: #02120c; background: var(--green);
+  border: none; border-radius: 14px; padding: 14px 28px; cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) { .hunt-flash.show { animation: none; } }
