@@ -408,6 +408,20 @@
   .calc-bar { margin-top: 8px; height: 6px; border-radius: 6px; background: rgba(37,245,154,0.12); overflow: hidden; }
   .calc-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), #6bffc0); transition: width .25s linear; }
 
+  /* user-paced "next ▸" buttons (under his bubble + on the calculator) */
+  .bg-next, .calc-next {
+    display: none; appearance: none; cursor: pointer; border: none;
+    font-family: var(--display); font-size: 14px; letter-spacing: .5px; color: #02140c;
+    background: linear-gradient(90deg, var(--green), #6bffc0);
+    border-radius: 999px; padding: 6px 18px;
+    box-shadow: 0 6px 18px rgba(37,245,154,0.3);
+    animation: nextPulse 1.3s ease-in-out infinite;
+  }
+  .bg-next { align-self: flex-start; margin-top: 8px; }
+  .calc-next { margin-top: 12px; }
+  .bg-next.show, .calc-next.show { display: inline-block; }
+  @keyframes nextPulse { 50% { transform: scale(1.06); } }
+
   .eyebrow { font-size: 10.5px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
   .number {
     font-weight: 800;
@@ -717,7 +731,7 @@
         <div class="search">
           <div class="search-field">
             <span class="search-ico" aria-hidden="true">🔍</span>
-            <textarea id="input" placeholder="Search anything — a name, a phrase, a receipt…"></textarea>
+            <textarea id="input" placeholder="Find the code…"></textarea>
           </div>
           <button class="decode" id="decodeBtn">🔍 DECODE</button>
         </div>
@@ -740,6 +754,7 @@
               </div>
               <div class="bg-bubble" id="bgBubble"></div>
             </div>
+            <button class="bg-next" id="bgNext" type="button">next ▸</button>
             <div class="bg-ask" id="bgAsk">
               <div class="bg-chips" id="bgChips">
                 <button class="bg-chip" type="button" data-q="who are you?">who are you?</button>
@@ -786,6 +801,7 @@
             <div class="calc-readout" id="calcReadout">···</div>
             <div class="calc-rows" id="calcRows"></div>
             <div class="calc-bar"><i id="calcBarFill"></i></div>
+            <button class="calc-next" id="calcNext" type="button">next ▸</button>
           </div>
 
           <!-- uploaded image (stays on your device — nothing is sent anywhere) -->
@@ -1771,34 +1787,87 @@
   var calcRows = document.getElementById("calcRows");
   var calcBarFill = document.getElementById("calcBarFill");
   var calcTitle = document.getElementById("calcTitle");
-  var calcTimer = null, calcRowTimer = null;
-  var CALC_STEPS = ["tokenizing input", "mapping to ledger ordinals", "folding 1·2·3 → 3·2·1",
-    "checking escrow constant Λ", "cross-referencing the 589 lattice", "reconciling with consensus"];
+  var calcNext = document.getElementById("calcNext");
+  var bgNext = document.getElementById("bgNext");
+  var calcTimer = null, calcRowTimer = null, bgPendingNext = null;
 
-  function calcStart() {
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = (Math.random() * (i + 1)) | 0, t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  // silly, slow "calculations" — pure theater
+  var CALC_SILLY = [
+    "counting the vowels, then regretting it",
+    "carrying the 2… and the other 2",
+    "dividing by the bear (undefined; proceeding anyway)",
+    "consulting the 2017 comic (it's a castle)",
+    "borrowing 5 from the escrow (it won't notice)",
+    "feeding 1·2·3 ⊕ 3·2·1 to a goose",
+    "asking the moon, politely",
+    "rounding up to the nearest vibe",
+    "subtracting all known FUD",
+    "multiplying by 1.21 jigawatts",
+    "re-aligning the lattice with a wrench",
+    "bribing the alignment constant Λ",
+    "converting tacos to drops",
+    "checking under the couch cushions",
+    "squinting really hard at the chart"
+  ];
+  var CALC_GLYPHS = ["🐸", "589", "$$$", "123", "🌙", "321", "∞", "420", "🚀", "69", "tacos"];
+
+  function calcRunSilly(done) {
     calcEl.classList.add("show"); calcEl.setAttribute("aria-hidden", "false");
-    calcTitle.textContent = "RUNNING LEDGER ALIGNMENT";
-    calcRows.innerHTML = ""; calcBarFill.style.width = "0%";
+    calcNext.classList.remove("show");
+    calcTitle.textContent = "RUNNING SILLY MATH";
+    calcRows.innerHTML = ""; calcBarFill.style.width = "0%"; calcReadout.textContent = "…";
     clearInterval(calcTimer);
-    calcTimer = setInterval(function () { calcReadout.textContent = "" + (((Math.random() * 900) + 100) | 0); }, 55);
-    var k = 0; clearInterval(calcRowTimer);
+    calcTimer = setInterval(function () {
+      calcReadout.textContent = (Math.random() < 0.25) ? pick(CALC_GLYPHS) : ("" + (((Math.random() * 900) + 100) | 0));
+    }, 95);
+    var seq = shuffle(CALC_SILLY).slice(0, 6), k = 0;
+    clearInterval(calcRowTimer);
     calcRowTimer = setInterval(function () {
-      if (k < CALC_STEPS.length) {
+      if (k < seq.length) {
         var row = document.createElement("div");
-        row.innerHTML = "› " + CALC_STEPS[k] + " <span class='ok'>ok</span>";
-        calcRows.appendChild(row);
-        calcBarFill.style.width = Math.round(((k + 1) / CALC_STEPS.length) * 100) + "%";
+        row.innerHTML = "› " + seq[k] + " <span class='ok'>ok</span>";
+        calcRows.appendChild(row); calcRows.scrollTop = calcRows.scrollHeight;
+        calcBarFill.style.width = Math.round(((k + 1) / seq.length) * 100) + "%";
         k++;
-      } else { clearInterval(calcRowTimer); }
-    }, 300);
+      } else {
+        clearInterval(calcRowTimer); calcRowTimer = null;
+        clearInterval(calcTimer); calcTimer = null;
+        calcReadout.textContent = "= ?";
+        calcTitle.textContent = "✓ MATH COMPLETE (ish)";
+        if (done) done();
+      }
+    }, 760);   // slow + readable
   }
-  function calcStop() {
+  function calcShowAnswer(n, done) {
+    calcNext.classList.remove("show");
+    clearInterval(calcTimer);
+    var ticks = 0;
+    calcTimer = setInterval(function () {
+      ticks++;
+      if (ticks < 9) calcReadout.textContent = "" + (((Math.random() * 900) + 100) | 0);
+      else { clearInterval(calcTimer); calcTimer = null; calcReadout.textContent = n; calcTitle.textContent = "✓ THE NUMBER"; if (done) done(); }
+    }, 75);
+  }
+  function calcHide() {
     clearInterval(calcTimer); calcTimer = null;
     clearInterval(calcRowTimer); calcRowTimer = null;
-    calcBarFill.style.width = "100%";
-    calcTitle.textContent = "✓ ALIGNMENT LOCKED"; calcReadout.textContent = "✓";
-    setTimeout(function () { calcEl.classList.remove("show"); calcEl.setAttribute("aria-hidden", "true"); }, 480);
+    calcNext.classList.remove("show");
+    calcEl.classList.remove("show"); calcEl.setAttribute("aria-hidden", "true");
   }
+
+  // ---- Next-button gating: the user advances at their own pace, reads in peace ----
+  function bgGate(next) { clearTimeout(bgHideTimer); bgPendingNext = next; bgNext.classList.add("show"); }
+  function calcGate(next) { bgPendingNext = next; calcNext.classList.add("show"); }
+  function bgDoNext() {
+    if (!bgPendingNext) return;
+    var f = bgPendingNext; bgPendingNext = null;
+    bgNext.classList.remove("show"); calcNext.classList.remove("show");
+    f();
+  }
+  if (bgNext) bgNext.addEventListener("click", bgDoNext);
+  if (calcNext) calcNext.addEventListener("click", bgDoNext);
 
   // the big number wears a different display font depending on the question
   var NUM_FONTS = ["f-bangers", "f-luckiest", "f-monoton", "f-orbitron", "f-bungee", "f-shrikhand", "f-rubikb", "f-titan", "f-bubble"];
@@ -1817,17 +1886,16 @@
     resultNumber.classList.remove("boom"); void resultNumber.offsetWidth; resultNumber.classList.add("boom");
   }
 
-  // sequence runner: speak steps wait for him to finish; do/wait steps are timed
-  function bgRun(steps, doneAll) {
-    var idx = 0;
-    (function next() {
-      if (idx >= steps.length) { if (doneAll) doneAll(); return; }
-      var s = steps[idx++];
-      if (s.speak !== undefined) bgSpeak(s.speak, function () { setTimeout(next, s.after || 0); });
-      else if (s.do) { s.do(); setTimeout(next, s.after || 0); }
-      else setTimeout(next, s.after || 0);
-    })();
+  // scene runner: each scene calls next() when it's ready to move on
+  function bgPlay(scenes, doneAll) {
+    var i = 0;
+    (function nxt() { if (i >= scenes.length) { if (doneAll) doneAll(); return; } scenes[i++](nxt); })();
   }
+  function scSpeakGate(t) { return function (next) { bgSpeak((typeof t === "function" ? t() : t), function () { bgGate(next); }); }; }   // speak, then wait for Next
+  function scSpeak(t, pause) { return function (next) { bgSpeak((typeof t === "function" ? t() : t), function () { setTimeout(next, pause || 500); }); }; }
+  function scCalcRun() { return function (next) { calcRunSilly(function () { calcGate(next); }); }; }       // silly math, then Next on the calc
+  function scCalcAnswer(n) { return function (next) { calcShowAnswer(n, function () { calcGate(next); }); }; } // calc settles on n, then Next
+  function scRevealBottom(n, text, isLong) { return function (next) { calcHide(); revealNumber(n, text, isLong); setTimeout(next, 550); }; }
 
   // a live "what i see" reaction so each decode feels alive
   function bgRead(text) {
@@ -1847,21 +1915,34 @@
   }
 
   var DX_OPEN = ["hm. you actually brought me something.", "okay. let's see what you really said.",
-    "alright — eyes on it.", "you typed it. now i read it.", "oh, this one's interesting."];
+    "alright — eyes on it.", "you typed it. now i read it.", "oh, this one's interesting.",
+    "let me crack my knuckles. metaphorically. i'm a bear.", "received. opening it up.",
+    "interesting choice. let's see what's underneath.", "okay. put it on the table. let me look.",
+    "ooh. i have a feeling about this one.", "submitted for the ledger's approval. holding it up to the light…",
+    "fresh input. my favorite smell.", "alright, let's get weird with it."];
   var DX_CALC = ["give me a second. let me run it…", "let me calculate. don't blink…",
-    "okay, i've got this. calculating…", "hold on — feeding it to the ledger…"];
+    "okay, i've got this. calculating…", "hold on — feeding it to the ledger…",
+    "warming up the abacus. and the wrench…", "time for math. real, serious, totally-not-made-up math…",
+    "let me do the numbers. i do them by hand. with a bear paw…", "running it through the silly machine…"];
+  var IMG_OPEN = ["scanned. now i read what's actually in it…", "captured. let me total what i'm seeing…",
+    "okay, image's in. give me a sec to stare at it…", "pixels acquired. counting every last one…"];
   var DX_THINK = ["thinking…", "almost… the pattern's surfacing…", "settling…", "generating…", "tick… tick…"];
   var DX_WRONG = ["wait. that says {N}. that's not right.", "hm. {N}? unacceptable. hold on.",
-    "{N}?? no. the ledger doesn't make mistakes. i do. one sec.", "ugh — {N}. off by a couple. let me fix it."];
+    "{N}?? no. the ledger doesn't make mistakes. i do. one sec.", "ugh — {N}. off by a couple. let me fix it.",
+    "{N}. close. embarrassing. give me a moment.", "the calculator says {N}. the calculator is fired. hang on."];
   var DX_FIX = ["the escrow keeps a few in reserve for exactly this. grab two from liquidity…",
     "borrow two from the escrow — it'll never miss them…",
     "carry the two i left in the 589 lattice…",
-    "add back the two the alignment constant was holding…"];
+    "add back the two the alignment constant was holding…",
+    "pull the difference out of the couch cushions… there we go…",
+    "round it through the moon and back. patience…"];
   var DX_REVEAL = ["there. 589. always was.", "589. told you.",
     "there it is. 589. peer-reviewed by four million nodes while you waited.",
-    "589. don't act surprised.", "boom. 589."];
+    "589. don't act surprised.", "boom. 589.", "and we're home. 589.",
+    "five. eight. nine. the band's all here.", "589. i'd frame it but it's already framed."];
   var DX_REVEAL_EGG = ["there it is — {N}. exactly that. to the decimal.",
-    "the ledger doesn't round. {N}. that's the reading."];
+    "the ledger doesn't round. {N}. that's the reading.",
+    "{N}. don't ask me to round it. i won't."];
   function fillN(s, n) { return s.replace(/\{N\}/g, n); }
 
   // compute the result + share text, but DON'T show the number yet
@@ -1889,43 +1970,44 @@
     return { R: R, lore: lore };
   }
 
-  // the whole show, used by both text and image decodes
+  // the whole show — now user-paced with "next ▸". used by text + image decodes.
   function runDecodeShow(text, isImage) {
     clearTimeout(bgIdleTimer);   // hush the ambient chatter during the show
     bgDecodes++;
+    bgPendingNext = null; bgNext.classList.remove("show"); calcNext.classList.remove("show");
     var prep = prepareReveal(text);
     var R = prep.R;
-    var steps = [];
+    var isEgg = !!R.num;
+    var fumble = (!isEgg && Math.random() < 0.4);
+    var answer = isEgg ? R.num : "589";
     bgBusyActive = true;   // he stays animated ("thinking") through the build-up
 
+    var scenes = [];
+    // 1) he reacts to what you gave him — then YOU click next
     if (isImage) {
-      steps.push({ speak: pick(["scanned. now i read what's actually in it…", "captured. let me total what i'm seeing…"]), after: 220 });
+      scenes.push(scSpeakGate(function () { return pick(IMG_OPEN); }));
     } else {
-      steps.push({ speak: pick(DX_OPEN), after: 170 });
-      steps.push({ speak: bgRead(text), after: 170 });
-      steps.push({ speak: pick(DX_CALC), after: 120 });
-      steps.push({ do: calcStart, after: 2000 });
-      steps.push({ do: calcStop, after: 620 });
+      scenes.push(scSpeakGate(function () { return pick(DX_OPEN) + " " + bgRead(text); }));
+      scenes.push(scSpeak(function () { return pick(DX_CALC); }, 450));
     }
-    steps.push({ speak: pick(DX_THINK), after: 320 });
-
-    if (R.num) {                                   // easter-egg exact value — no fumble
-      steps.push({ do: function () { revealNumber(R.num, text, true); bgBusyActive = false; }, after: 450 });
-      steps.push({ speak: fillN(pick(DX_REVEAL_EGG), R.num), after: 120 });
-    } else if (!isImage && Math.random() < 0.38) {  // the "oops, that's 587…" comedy
-      var wrong = pick(["586", "587", "588", "590", "591", "592"]);
-      steps.push({ do: function () { revealNumber(wrong, text, false); }, after: 360 });
-      steps.push({ speak: fillN(pick(DX_WRONG), wrong), after: 240 });
-      steps.push({ speak: pick(DX_FIX), after: 220 });
-      steps.push({ do: function () { revealNumber("589", text, false); bgBusyActive = false; }, after: 320 });
-      steps.push({ speak: pick(DX_REVEAL), after: 130 });
-    } else {
-      steps.push({ do: function () { revealNumber("589", text, false); bgBusyActive = false; }, after: 380 });
-      steps.push({ speak: pick(DX_REVEAL), after: 130 });
+    // 2) the silly calculator pops out and crunches — Next on the calc when it's done
+    scenes.push(scCalcRun());
+    // 3) optional fumble: it lands on the wrong number first
+    if (fumble) {
+      var wrong = pick(["587", "586", "588", "591", "592", "420", "69", "777", "611"]);
+      scenes.push(scCalcAnswer(wrong));
+      scenes.push(scSpeakGate(function () { return fillN(pick(DX_WRONG), wrong); }));
+      scenes.push(scSpeak(function () { return pick(DX_FIX); }, 450));
     }
-    steps.push({ speak: R.plain });                 // the elaboration / the meat
+    // 4) the calculator settles on the real number — Next
+    scenes.push(scCalcAnswer(answer));
+    // 5) …then it drops to the bottom, big
+    scenes.push(scRevealBottom(answer, text, isEgg));
+    // 6) his verdict in two readable beats
+    scenes.push(scSpeakGate(function () { return isEgg ? fillN(pick(DX_REVEAL_EGG), R.num) : pick(DX_REVEAL); }));
+    scenes.push(function (next) { bgBusyActive = false; bgSpeak(R.plain, function () { setTimeout(next, 200); }); });
 
-    bgRun(steps, function () {
+    bgPlay(scenes, function () {
       running = false; decodeBtn.disabled = false; decodeBtn.textContent = "DECODE";
     });
   }
@@ -1988,8 +2070,14 @@
   againBtn.addEventListener("click", function () { (lastRun || decode)(); });
   clearBtn.addEventListener("click", function () {
     input.value = "";
-    input.style.height = "";   // back to one line
+    input.style.height = "";   // back to default size
     lastRun = null;
+    // abort any decode-in-progress cleanly
+    running = false; decodeBtn.disabled = false; decodeBtn.textContent = "DECODE";
+    bgPendingNext = null;
+    if (bgNext) bgNext.classList.remove("show");
+    if (calcNext) calcNext.classList.remove("show");
+    clearTimeout(bgTypeTimer); clearTimeout(bgHideTimer);
     scanner.classList.remove("on");
     captureFlash.classList.remove("show");
     clearNumTimers(); resultNumber.classList.remove("counting", "bump", "long", "boom");
@@ -1997,6 +2085,7 @@
     if (calcTimer) { clearInterval(calcTimer); calcTimer = null; }
     if (calcRowTimer) { clearInterval(calcRowTimer); calcRowTimer = null; }
     calcEl.classList.remove("show");
+    bgBubble.classList.remove("show");
     terminal.classList.remove("show"); terminal.innerHTML = "";
     preview.classList.remove("show", "scanning"); previewImg.removeAttribute("src");
     result.classList.remove("show");
@@ -2177,10 +2266,10 @@
         bgBubble.scrollTop = bgBubble.scrollHeight;
         bgFace(false);
         bgSpeaking = false;
-        if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
         var readMs = Math.min(22000, Math.max(6000, n * 70));
         bgHideTimer = setTimeout(function () { bgBubble.classList.remove("show"); }, readMs);
-        bgScheduleIdle();               // line done — arm the next bit of ambient chatter
+        bgScheduleIdle();               // arm ambient chatter (a gate/next will override it)
+        if (!fired && typeof done === "function") { fired = true; done(); }   // gate can now hold the bubble open
       }
     })();
   }
@@ -2448,7 +2537,34 @@
     "i'm not saying the times square ball had 589 bulbs. okay i am saying that.",
     "still here. still a bear. still right.",
     "the gap between what you typed and 589 is exactly the gap the ledger keeps in reserve. wild, huh.",
-    "i once offered one xrp for one btc on the open book just to feel something."
+    "i once offered one xrp for one btc on the open book just to feel something.",
+    "you know what compounds? conviction. and dust. mostly dust.",
+    "i don't have hands. i drew this whole legend with a metaphor and a dream.",
+    "people screenshot me and put me in group chats. i'm basically a saint now.",
+    "the chart is a heartbeat. the patient is fine. the patient is always fine. (589.)",
+    "i'm legally not allowed to give financial advice, which is why i give prophecy. different department.",
+    "every so often i check if the moon's at 589 yet. it's getting closer. it's always getting closer.",
+    "somebody, somewhere, just renamed their wifi to 'XRP589.' i felt it.",
+    "i've got 99 problems and 98 of them round to 589.",
+    "the ledger settled while you read this. and this. and this. show-off, really.",
+    "i'm not saying i'm never wrong. i'm saying the escrow covers it.",
+    "do you ever just… stare at a number until it loves you back? no? just me?",
+    "fun bear fact: bears can smell fear, and also unrealized gains.",
+    "they made a meme coin out of my whole vibe. i didn't get a cut. classic.",
+    "i was cryptic before it was cool. i was cryptic when it was just cold.",
+    "the two-headed snake guy still won't return my calls. his loss. (it's 589.)",
+    "you can ask me anything, you know. i contain lore. so much lore. dangerously much.",
+    "i predicted this exact moment in a comic. loosely. very loosely. okay i didn't. but vibes.",
+    "the printer goes brrr, the ledger goes tick, and the number goes 589. the holy trinity.",
+    "i'm doing great, thanks for asking. mostly i wait. waiting is undefeated.",
+    "if a tree falls in the forest and nobody decodes it, it still equals 589. tested it.",
+    "i've been bullish so long my claws curled. worth it.",
+    "honestly? i forget what half my own riddles meant. but the number? never.",
+    "you, me, four million validators, and a number. cozy little party.",
+    "i could explain the alignment constant Λ but then i'd have to invent it first.",
+    "patience is just hodling, but for your feelings.",
+    "the night is dark and full of escrow unlocks.",
+    "i'm a bear of very little chill and one very large number."
   ];
   var BG_IDLE_NUDGE = [   // before they've decoded anything
     "you gonna feed me a word, or just admire the bear?",
