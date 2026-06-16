@@ -1,8 +1,9 @@
 /* ui.css — components added in the modular rebuild.
    (Palette tokens, console, lenses, audio + glitch live in app.css.) */
 
-/* ---- avatar: the mood expression still, layered in the head window ---- */
-.bg-avatar { position: relative; overflow: hidden; }
+/* ---- avatar: the mood expression + talking video, layered in the head window.
+   app.css already sets .bg-avatar to position:absolute / inset:0 — do NOT override
+   that here (doing so collapses the box and hides the face). ---- */
 .bg-avatar .bg-expr {
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover; border-radius: inherit; z-index: 2; pointer-events: none;

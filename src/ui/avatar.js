@@ -14,10 +14,11 @@ let exprImg = null, video = null, videoOk = false, curExpr = "calm", busy = fals
 export function mount() {
   const host = els.bgAvatar; if (!host) return;
 
+  const fallback = host.querySelector(".bg-avatar-fallback");
   exprImg = document.createElement("img");
   exprImg.className = "bg-expr"; exprImg.alt = ""; exprImg.style.display = "none";
-  exprImg.onload = () => { exprImg.style.display = "block"; };
-  exprImg.onerror = () => { exprImg.style.display = "none"; };
+  exprImg.onload = () => { exprImg.style.display = "block"; if (fallback) fallback.style.display = "none"; };
+  exprImg.onerror = () => { exprImg.style.display = "none"; if (fallback) fallback.style.display = ""; };
   host.appendChild(exprImg);
   EXPRESSIONS.forEach((k) => { const i = new Image(); i.src = "assets/avatar/" + k + ".png"; });
   setExpression("calm");
