@@ -677,6 +677,40 @@
   @media (prefers-reduced-motion: reduce) {
     .bg-avatar.talking .bg-avatar-fallback::before { animation: none; }
   }
+
+  /* ---- CODED+ : cipher-lens selector ---- */
+  .lenses { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 2px 0; }
+  .lens-label { font: 700 10px/1 var(--mono); letter-spacing: 1.6px; color: var(--muted); opacity: .8; margin-right: 2px; }
+  .lens {
+    font: 600 11px/1 var(--mono); letter-spacing: .3px; color: var(--muted);
+    background: rgba(37,245,154,0.05); border: 1px solid var(--line);
+    border-radius: 999px; padding: 5px 9px; cursor: pointer; transition: .15s;
+  }
+  .lens:hover { color: var(--ink); border-color: rgba(37,245,154,0.42); }
+  .lens.active { color: #02120c; background: var(--green); border-color: var(--green); font-weight: 700; }
+
+  /* ---- CODED+ : audio toggle "on" state ---- */
+  #audioBtn[aria-pressed="true"] {
+    color: var(--green); border-color: rgba(37,245,154,0.5);
+    box-shadow: 0 0 12px rgba(37,245,154,0.25);
+  }
+
+  /* ---- CODED+ : the rare anomaly glitch ---- */
+  .number.glitching {
+    color: var(--danger) !important;
+    text-shadow: 2px 0 var(--blue), -2px 0 var(--danger);
+    animation: cxglitch .12s steps(2) infinite;
+  }
+  .console.glitching { animation: cxshake .09s steps(2) infinite; }
+  @keyframes cxglitch {
+    0%{transform:translate(0,0)} 25%{transform:translate(-2px,1px)}
+    50%{transform:translate(2px,-1px) skewX(-3deg)} 75%{transform:translate(-1px,-1px)}
+    100%{transform:translate(1px,1px)}
+  }
+  @keyframes cxshake { 0%{transform:translate(0,0)} 50%{transform:translate(1px,-1px)} 100%{transform:translate(-1px,1px)} }
+  @media (prefers-reduced-motion: reduce) {
+    .number.glitching, .console.glitching { animation: none; }
+  }
 </style>
 </head>
 <body>
@@ -725,7 +759,17 @@
         <div class="controls">
           <button class="ghost" id="imageBtn" title="Decode an image">🖼️ Image</button>
           <button class="ghost" id="randomBtn" title="Decode something random">🎲 Random</button>
+          <button class="ghost" id="dailyBtn" title="Today's reading — the same one for everyone, today only">🗓️ Daily</button>
+          <button class="ghost icon" id="audioBtn" title="Numbers-station audio" aria-label="Toggle audio" aria-pressed="false">🔇</button>
           <button class="ghost icon" id="clearBtn" title="Clear" aria-label="Clear">✕</button>
+        </div>
+        <div class="lenses" id="lenses" title="Cipher lens — every lens still lands on 589">
+          <span class="lens-label">LENS</span>
+          <button class="lens active" type="button" data-lens="0">ordinal</button>
+          <button class="lens" type="button" data-lens="1">reduction</button>
+          <button class="lens" type="button" data-lens="2">reverse</button>
+          <button class="lens" type="button" data-lens="3">sumerian</button>
+          <button class="lens" type="button" data-lens="4">hebrew</button>
         </div>
         <input type="file" id="imgInput" accept="image/*" hidden />
 
@@ -776,6 +820,8 @@
             <pre class="proof" id="proof"></pre>
             <div class="result-actions">
               <button class="ghost" id="copyBtn">📋 Copy proof</button>
+              <button class="ghost" id="cardBtn">🖼️ Share card</button>
+              <button class="ghost" id="linkBtn">🔗 Copy link</button>
               <button class="ghost" id="againBtn">↻ Again</button>
             </div>
           </section>
@@ -1169,9 +1215,12 @@
   // exactly on the target. Add it up yourself: it checks out. That's the bit.
   function certificate(text, lore) {
     var m = metrics(text), phi = 1.61803398875;
-    var T1 = Math.round(m.G * phi);   // golden projection
+    var lc = (window.CX && window.CX.lensCompute) ? window.CX.lensCompute(text)
+                                                  : { G: m.G, name: "ENGLISH ORDINAL", g1: "G = Σ ord(cᵢ)" };
+    var G = lc.G;                     // gematria under the active cipher lens
+    var T1 = Math.round(G * phi);     // golden projection
     var T2 = m.V * m.V - m.C;         // vowel-tension tensor
-    var R  = digitRoot(m.G);          // word-root harmonic
+    var R  = digitRoot(G);            // word-root harmonic
     var T3 = m.W * R;
     var lam = TARGET - (T1 + T2 + T3);   // the fudge that makes it balance
     var fp = fnvHex(text);
@@ -1182,9 +1231,10 @@
     out.push(bar);
     out.push('INPUT       "' + truncate(text, 38) + '"');
     out.push("FINGERPRINT 0x" + fp + "   ·   SHA-589 (trunc.)");
+    out.push("LENS        " + lc.name);
     out.push("");
-    out.push("§1  ordinal gematria");
-    out.push("    " + pad("G = Σ ord(cᵢ)", 28) + "= " + commas(m.G));
+    out.push("§1  gematria · " + lc.name.toLowerCase());
+    out.push("    " + pad(lc.g1, 28) + "= " + commas(G));
     out.push("§2  lexical metrics");
     out.push("    N=" + m.N + "  L=" + m.L + "  D=" + m.D + "  V=" + m.V + "  C=" + m.C + "  W=" + m.W);
     out.push("§3  golden projection    φ = 1.61803398875");
@@ -1815,6 +1865,7 @@
     if (isLong) resultNumber.classList.add("long"); else resultNumber.classList.remove("long");
     resultNumber.textContent = val;
     resultNumber.classList.remove("boom"); void resultNumber.offsetWidth; resultNumber.classList.add("boom");
+    if (window.CX && window.CX.beep) window.CX.beep(val);
   }
 
   // sequence runner: speak steps wait for him to finish; do/wait steps are timed
@@ -1872,6 +1923,7 @@
     resultNumberLabel.textContent = R.label;
     interpretation.innerHTML = R.html;
     confBadge.textContent = "CONFIDENCE: " + conf;
+    if (window.CX && window.CX.remember) window.CX.remember(text, lore);
     var cert = certificate(text, lore);
     proof.textContent = cert;
     scanner.classList.remove("on");
@@ -1912,6 +1964,13 @@
     if (R.num) {                                   // easter-egg exact value — no fumble
       steps.push({ do: function () { revealNumber(R.num, text, true); bgBusyActive = false; }, after: 450 });
       steps.push({ speak: fillN(pick(DX_REVEAL_EGG), R.num), after: 120 });
+    } else if (!isImage && window.CX && window.CX.rollAnomaly && window.CX.rollAnomaly()) {  // rare fourth-wall glitch
+      steps.push({ do: function () { window.CX.glitch(true); revealNumber(pick(["▓▓▓", "5∎9", "E̸R̸R"]), text, false); }, after: 360 });
+      steps.push({ speak: pick(["…wait. that's— that's not a number. hold on.", "no. no no. that's not supposed to render. one second."]), after: 280 });
+      steps.push({ do: function () { revealNumber(pick(["404", "000", "666", "13", "588"]), text, false); }, after: 420 });
+      steps.push({ speak: pick(["that has never happened. don't screenshot that. let me reset the lattice.", "off-script. i didn't draw that one. give me a breath."]), after: 320 });
+      steps.push({ do: function () { window.CX.glitch(false); revealNumber("589", text, false); bgBusyActive = false; }, after: 360 });
+      steps.push({ speak: pick(["…there. 589. we never speak of the rest.", "589. as it always was. forget the detour."]), after: 130 });
     } else if (!isImage && Math.random() < 0.38) {  // the "oops, that's 587…" comedy
       var wrong = pick(["586", "587", "588", "590", "591", "592"]);
       steps.push({ do: function () { revealNumber(wrong, text, false); }, after: 360 });
@@ -1938,6 +1997,8 @@
       input.placeholder = "you have to put SOMETHING in. that's the whole app.";
       return;
     }
+    if (window.CX && window.CX.looksLikeSecret && window.CX.looksLikeSecret(text)) { window.CX.refuseSecret(); return; }
+    if (window.CX && window.CX.onDecode) window.CX.onDecode(text);
     lastRun = decode;
     running = true;
     decodeBtn.disabled = true;
@@ -2165,6 +2226,7 @@
     bgBubble.classList.add("show");
     bgBubble.textContent = "";
     bgFace(true);
+    if (window.CX && window.CX.onSpeak) window.CX.onSpeak(text);
     var i = 0, n = text.length, fired = false, sinceScroll = 0;
     (function typ() {
       if (i < n) {
@@ -2176,6 +2238,7 @@
       } else {
         bgBubble.scrollTop = bgBubble.scrollHeight;
         bgFace(false);
+        if (window.CX && window.CX.offSpeak) window.CX.offSpeak();
         bgSpeaking = false;
         if (!fired && typeof done === "function") { fired = true; done(); }   // he finished — now drop the number
         var readMs = Math.min(22000, Math.max(6000, n * 70));
@@ -2501,7 +2564,8 @@
     if (!bgGreeted) {
       bgGreeted = true;
       setTimeout(function () {
-        bgSpeak(pick([
+        var mem = (window.CX && window.CX.greeting) ? window.CX.greeting() : null;
+        bgSpeak(mem || pick([
           "tick… tick… you found the terminal. drop a word in up top, or tap my head and ask me anything — the puzzle, the people, the lawsuit, the number.",
           "i do the decoding around here. tap my head to ask me direct — who's schwartz, why 589, was the lawsuit real — or say 'adventure' and i'll walk you through the whole legend.",
           "i've been waiting since 2017. tap my head, ask me a question, or just say 'adventure.' it ends on 589 either way."
@@ -2542,6 +2606,320 @@
   window.__bgOnDecodeStart = bgOnDecodeStart;   // he starts talking when decode begins
   window.__bgOnDecode = bgOnDecode;             // …and lands the verdict
   window.__bgActivate = bgActivate;
+
+  /* ============================================================
+     CODED+ — the "come back to it" layer. dependency-free.
+       · numbers-station audio (Web Audio static + speechSynthesis)
+       · cipher lenses (ordinal/reduction/reverse/sumerian/hebrew)
+       · BG memory (localStorage: name, streak, last input)
+       · daily reading (date-seeded, same for everyone today)
+       · share card (canvas → PNG) + URL permalinks
+       · rare fourth-wall anomaly  ·  wallet-seed refusal
+       · extra lore: the lost-ledger ghost story + the meta layer
+     ============================================================ */
+  (function () {
+    var CX = {};
+    window.CX = CX;
+
+    /* ---------- BG remembers you (localStorage) ---------- */
+    var MEMK = "coded_mem_v1";
+    function memLoad() { try { return JSON.parse(localStorage.getItem(MEMK)) || {}; } catch (e) { return {}; } }
+    var MEM = memLoad();
+    function memSave() { try { localStorage.setItem(MEMK, JSON.stringify(MEM)); } catch (e) {} }
+    function dayStr(d) { d = d || new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); }
+    (function visit() {
+      var t = dayStr();
+      if (MEM.lastDay !== t) {
+        var ys = dayStr(new Date(Date.now() - 86400000));
+        MEM.streak = (MEM.lastDay === ys) ? ((MEM.streak || 1) + 1) : 1;
+        MEM.lastDay = t; memSave();
+      }
+    })();
+    CX.greeting = function () {
+      if (!MEM.decodes) return null;
+      var bits = [];
+      bits.push(MEM.name ? ("back again, " + MEM.name + ".") : "you again.");
+      if (MEM.last) bits.push("last time you fed me “" + MEM.last + "”.");
+      if ((MEM.streak || 1) > 1) bits.push("day " + MEM.streak + " in a row — the ledger keeps count even when you don't.");
+      else if (MEM.decodes > 8) bits.push("that's " + MEM.decodes + " decodes between us now. all of them ended the same.");
+      bits.push("still 589. go on.");
+      return bits.join(" ");
+    };
+    CX.onDecode = function (text) {            // called only for real decodes (never a seed)
+      MEM.decodes = (MEM.decodes || 0) + 1;
+      MEM.last = text.replace(/\s+/g, " ").slice(0, 48);
+      var nm = text.match(/\b(?:my name is|i am|i'?m|call me)\s+([a-z][a-z'’-]{1,18})/i);
+      if (nm) MEM.name = nm[1].charAt(0).toUpperCase() + nm[1].slice(1);
+      memSave();
+      CX.pushPermalink(text);
+    };
+
+    /* ---------- wallet-seed refusal (a wink at the wallet skill) ---------- */
+    CX.looksLikeSecret = function (t) {
+      t = (t || "").trim();
+      if (/^s(?:Ed)?[1-9A-HJ-NP-Za-km-z]{24,40}$/.test(t)) return true;   // XRPL-family seed
+      if (/^(?:0x)?[0-9a-fA-F]{64}$/.test(t)) return true;                // 32-byte private key
+      if (/\b(?:secret|seed|priv(?:ate)?[ _-]?key)\s*[:=]\s*\S{12,}/i.test(t)) return true;
+      return false;
+    };
+    CX.refuseSecret = function () {
+      input.value = "";
+      try { autoGrowInput(); } catch (e) {}
+      if (!bgPod.classList.contains("show") && window.__bgActivate) window.__bgActivate();
+      bgSpeak(pick([
+        "put that away. — that's a seed. i don't read seeds, i don't store seeds, i don't even keep the keystrokes. the rule older than 589: the key never touches the transcript. paste a word, not a wallet.",
+        "no. that's a secret key and i just unsaw it. nothing about it was logged, stored, or decoded — that's the one line this bear won't cross. give me a name, a phrase, a snack. never a seed."
+      ]));
+      try { showToast("seed refused — nothing was stored"); } catch (e) {}
+    };
+
+    /* ---------- cipher lenses — every road still leads to 589 ---------- */
+    var HEBV = { a:1,b:2,c:3,d:4,e:5,f:6,g:7,h:8,i:9,j:10,k:20,l:30,m:40,n:50,o:60,p:70,q:80,r:90,s:100,t:200,u:300,v:400,w:500,x:600,y:700,z:800 };
+    var CIPHERS = [
+      { name: "ENGLISH ORDINAL", g1: "G = Σ ord(cᵢ)",        quip: "english ordinal. a=1, z=26. the plainest cipher there is. still 589." },
+      { name: "FULL REDUCTION",  g1: "G = Σ root(ord cᵢ)",   quip: "full reduction — pythagorean. every letter folded down to a single digit, the way numerologists do it. folds to 589 anyway." },
+      { name: "REVERSE ORDINAL", g1: "G = Σ (27−ord cᵢ)", quip: "reverse ordinal. a=26, z=1. flip the whole alphabet — same destination. 589." },
+      { name: "SUMERIAN",        g1: "G = Σ 6·ord(cᵢ)",  quip: "sumerian — ordinal times six. the gematria forums swear by this one for hitting their magic numbers. it hits mine: 589." },
+      { name: "HEBREW / JEWISH", g1: "G = Σ heb(cᵢ)",        quip: "the hebrew cipher — a–i are 1–9, then tens, then hundreds. oldest gematria there is. newest answer there is: 589." }
+    ];
+    var curLens = 0;
+    CX.lensCompute = function (text) {
+      var c = CIPHERS[curLens], G = 0, i, code, o;
+      for (i = 0; i < text.length; i++) {
+        code = text.charCodeAt(i);
+        if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122)) {
+          o = (code | 32) - 96;                          // 1..26
+          if (curLens === 0) G += o;
+          else if (curLens === 1) G += 1 + ((o - 1) % 9);
+          else if (curLens === 2) G += 27 - o;
+          else if (curLens === 3) G += o * 6;
+          else G += HEBV[String.fromCharCode(96 + o)] || 0;
+        } else if (code >= 48 && code <= 57) { G += code - 48; }
+      }
+      return { G: G || 1, name: c.name, g1: c.g1 };
+    };
+    var cxLastText = "", cxLastLore = null;
+    CX.remember = function (text, lore) { cxLastText = text; cxLastLore = lore; };
+
+    var lensWrap = document.getElementById("lenses");
+    if (lensWrap) lensWrap.addEventListener("click", function (e) {
+      var b = e.target.closest(".lens"); if (!b) return;
+      var idx = +b.getAttribute("data-lens"); if (idx === curLens) return;
+      curLens = idx;
+      var btns = lensWrap.querySelectorAll(".lens"), i;
+      for (i = 0; i < btns.length; i++) btns[i].classList.toggle("active", +btns[i].getAttribute("data-lens") === curLens);
+      if (cxLastText && proof.textContent) proof.textContent = certificate(cxLastText, cxLastLore || pick(LORE));
+      if (bgPod.classList.contains("show")) bgSpeak(CIPHERS[curLens].quip);
+      try { showToast("lens: " + CIPHERS[curLens].name + " — still 589"); } catch (e2) {}
+    });
+
+    /* ---------- daily reading (same for everyone, today only) ---------- */
+    function seedOf(s) { var h = 0, i; for (i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h); }
+    CX.daily = function () { return SAMPLES[seedOf(dayStr()) % SAMPLES.length]; };
+    var dailyBtn = document.getElementById("dailyBtn");
+    if (dailyBtn) dailyBtn.addEventListener("click", function () {
+      if (running) return;
+      var p = CX.daily();
+      input.value = p; try { autoGrowInput(); } catch (e) {}
+      if (!bgPod.classList.contains("show") && window.__bgActivate) window.__bgActivate();
+      bgSpeak("today's reading. everyone who walks in today gets this exact one — that's how you know it isn't random. decoding “" + p + "”…",
+        function () { setTimeout(function () { if (!running) decode(); }, 220); });
+    });
+
+    /* ---------- permalinks: every decode is a shareable link ---------- */
+    CX.pushPermalink = function (text) {
+      try {
+        var h = "#d=" + encodeURIComponent(text).slice(0, 600);
+        if (history.replaceState) history.replaceState(null, "", location.pathname + location.search + h);
+        else location.hash = h;
+      } catch (e) {}
+    };
+    function readHash() {
+      var m = /[#&]d=([^&]+)/.exec(location.hash || "");
+      if (!m) return null;
+      try { return decodeURIComponent(m[1]); } catch (e) { return null; }
+    }
+    var linkBtn = document.getElementById("linkBtn");
+    if (linkBtn) linkBtn.addEventListener("click", function () {
+      var url = location.href, done = function () { try { showToast("link copied — dare a friend to open it"); } catch (e) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done).catch(done);
+      else done();
+    });
+    (function autoload() {                      // someone opened a shared link
+      var pending = readHash(); if (!pending) return;
+      input.value = pending; try { autoGrowInput(); } catch (e) {}
+      var fired = false;
+      function fire() {
+        if (fired) return; fired = true;
+        var tries = 0;
+        (function wait() {
+          var splashGone = !splash || splash.classList.contains("hidden");
+          if (splashGone && !running) { decode(); return; }
+          if (tries++ < 40) setTimeout(wait, 250);
+        })();
+      }
+      if (splash && !splash.classList.contains("hidden")) {
+        if (startBtn) startBtn.addEventListener("click", fire);
+        if (startActivate) startActivate.addEventListener("click", fire);
+      } else { setTimeout(fire, 400); }
+    })();
+
+    /* ---------- share card: render the certificate to a PNG ---------- */
+    var cardBtn = document.getElementById("cardBtn");
+    if (cardBtn) cardBtn.addEventListener("click", function () {
+      var cert = proof.textContent || certificate(cxLastText || (input.value.trim() || "589"), cxLastLore || pick(LORE));
+      drawCard(cert);
+    });
+    function drawCard(cert) {
+      var lines = cert.split("\n");
+      var W = 1080, padX = 64, lh = 30, headH = 250, footH = 170;
+      var H = headH + footH + lines.length * lh + 30;
+      var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+      var g = cv.getContext("2d");
+      g.fillStyle = "#02060b"; g.fillRect(0, 0, W, H);
+      g.strokeStyle = "rgba(37,245,154,0.35)"; g.lineWidth = 2; g.strokeRect(18, 18, W - 36, H - 36);
+      g.textAlign = "center";
+      g.fillStyle = "#25f59a"; g.font = "800 96px Orbitron, system-ui, sans-serif";
+      g.fillText("CODED", W / 2, 132);
+      g.fillStyle = "#6fae8e"; g.font = "600 24px ui-monospace, monospace";
+      g.fillText("DECRYPTION CERTIFICATE", W / 2, 178);
+      g.fillStyle = "rgba(54,163,255,0.92)";
+      g.fillText("it always means something — and it's always 589", W / 2, 214);
+      g.textAlign = "left";
+      g.font = "20px ui-monospace, 'SFMono-Regular', Menlo, monospace";
+      var y = headH + 6, i;
+      for (i = 0; i < lines.length; i++) {
+        g.fillStyle = /CONFIRMED|589/.test(lines[i]) ? "#ffd24a" : "#9ff5cf";
+        g.fillText(lines[i], padX, y); y += lh;
+      }
+      g.textAlign = "center"; g.fillStyle = "#25f59a";
+      g.font = "800 118px Orbitron, system-ui, sans-serif";
+      g.fillText("589", W / 2, H - 54);
+      cv.toBlob(function (blob) {
+        if (!blob) { try { showToast("card render failed"); } catch (e) {} return; }
+        var file = null;
+        try { file = new File([blob], "coded-589.png", { type: "image/png" }); } catch (e) {}
+        if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], text: "decoded with CODED — it always equals 589" }).catch(function () {});
+        } else {
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = "coded-589.png";
+          document.body.appendChild(a); a.click(); document.body.removeChild(a);
+          setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+          try { showToast("card saved — go post it"); } catch (e2) {}
+        }
+      }, "image/png");
+    }
+
+    /* ---------- the rare fourth-wall anomaly ---------- */
+    var ANOMALY_P = 0.05;
+    CX.rollAnomaly = function () { return Math.random() < ANOMALY_P; };
+    CX.glitch = function (on) {
+      try {
+        resultNumber.classList.toggle("glitching", !!on);
+        var c = document.querySelector(".console"); if (c) c.classList.toggle("glitching", !!on);
+      } catch (e) {}
+    };
+
+    /* ---------- numbers-station audio ---------- */
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var synth = window.speechSynthesis || null;
+    var audioOn = false, actx = null, bed = null, bedGain = null, noiseBuf = null, bedFadeTimer = null;
+    function ensureCtx() {
+      if (!AC) return false;
+      if (!actx) { try { actx = new AC(); } catch (e) { actx = null; return false; } }
+      if (actx.state === "suspended") { try { actx.resume(); } catch (e) {} }
+      return true;
+    }
+    function noiseBuffer() {
+      if (noiseBuf) return noiseBuf;
+      var len = (actx.sampleRate * 2) | 0, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0), i;
+      for (i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+      noiseBuf = buf; return buf;
+    }
+    function bedStart() {
+      if (!audioOn || !ensureCtx() || bed) return;
+      var src = actx.createBufferSource(); src.buffer = noiseBuffer(); src.loop = true;
+      var hp = actx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 320;
+      var lp = actx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1500;
+      bedGain = actx.createGain(); bedGain.gain.value = 0.0001;
+      src.connect(hp); hp.connect(lp); lp.connect(bedGain); bedGain.connect(actx.destination);
+      try { src.start(); } catch (e) {}
+      bed = src;
+      try { bedGain.gain.exponentialRampToValueAtTime(0.05, actx.currentTime + 0.4); } catch (e) {}
+    }
+    function bedFade() {
+      if (!bed || !bedGain) return;
+      var b = bed, gg = bedGain;
+      try { gg.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.5); } catch (e) {}
+      setTimeout(function () { try { b.stop(); } catch (e) {} }, 650);
+      bed = null; bedGain = null;
+    }
+    function scheduleBedFade() { clearTimeout(bedFadeTimer); bedFadeTimer = setTimeout(bedFade, 900); }
+    function beep(val) {
+      if (!audioOn || !ensureCtx()) return;
+      var t0 = actx.currentTime, freqs = (String(val) === "589") ? [660, 770, 880] : [520, 440], i;
+      for (i = 0; i < freqs.length; i++) (function (f, k) {
+        var o = actx.createOscillator(), gn = actx.createGain(), ts = t0 + k * 0.16;
+        o.type = "sine"; o.frequency.value = f;
+        gn.gain.setValueAtTime(0.0001, ts);
+        try { gn.gain.exponentialRampToValueAtTime(0.12, ts + 0.02); gn.gain.exponentialRampToValueAtTime(0.0001, ts + 0.15); } catch (e) {}
+        o.connect(gn); gn.connect(actx.destination);
+        try { o.start(ts); o.stop(ts + 0.17); } catch (e) {}
+      })(freqs[i], i);
+    }
+    function speak(text) {
+      if (!audioOn || !synth) return;
+      try { synth.cancel(); } catch (e) {}
+      var clean = String(text)
+        .replace(/[…]/g, " ").replace(/<[^>]*>/g, " ")
+        .replace(/\b(\d)(\d)(\d)\b/g, "$1. $2. $3")   // 589 → five. eight. nine.
+        .replace(/\b(\d)(\d)\b/g, "$1. $2.");
+      if (clean.length > 180) clean = clean.slice(0, 180);
+      try {
+        var u = new SpeechSynthesisUtterance(clean);
+        u.rate = 0.92; u.pitch = 0.6; u.volume = 0.9;
+        synth.speak(u);
+      } catch (e) {}
+    }
+    CX.onSpeak = function (text) { if (!audioOn) return; bedStart(); speak(text); };
+    CX.offSpeak = function () { if (!audioOn) return; scheduleBedFade(); };
+    CX.beep = beep;
+
+    var audioBtn = document.getElementById("audioBtn");
+    if (audioBtn && !AC && !synth) audioBtn.style.display = "none";   // no audio support at all
+    if (audioBtn) audioBtn.addEventListener("click", function () {
+      audioOn = !audioOn;
+      audioBtn.textContent = audioOn ? "🔊" : "🔇";
+      audioBtn.setAttribute("aria-pressed", audioOn ? "true" : "false");
+      if (audioOn) {
+        ensureCtx(); beep("589"); bedStart(); scheduleBedFade();
+        if (bgPod.classList.contains("show")) bgSpeak("audio online. shortwave's warm. the ledger transmits on five eight nine.");
+        try { showToast("numbers station: ON"); } catch (e) {}
+      } else {
+        try { if (synth) synth.cancel(); } catch (e) {}
+        bedFade();
+        try { showToast("numbers station: OFF"); } catch (e) {}
+      }
+    });
+
+    /* ---------- extra lore: the lost-ledger ghost story + the meta layer ---------- */
+    try {
+      Array.prototype.push.apply(BG_IDLE_BASE, [
+        "here's the trick, since we're close now: i say a vague number with total confidence and your brain supplies the meaning. that's not numerology — that's you. 589 anyway.",
+        "the reason this feels true has a name — the forer effect. horoscopes run on it. so do i. knowing won't help; it'll still feel true. 589.",
+        "you find 589 everywhere because i told you where to look. that's apophenia. it's also, give or take, how every prophecy ever worked. tick… tick…",
+        "i'm a barnum statement in a jester hat. and yet — say it with me — 589.",
+        "the xrp ledger lost its first 32,569 blocks back in 2012. just gone, like they never closed. the oldest one that survived is #32570. i think about that missing childhood more than a bear should. 589."
+      ]);
+    } catch (e) {}
+    try {
+      BG_KB.unshift([/\bgenesis (?:ledger|block)\b|\b32570\b|\blost (?:ledgers|blocks|history)\b|\bfirst ledger\b/i, [
+        "ledger 32570 — the oldest surviving block on the xrp ledger. the first 32,569 closed in 2012, then vanished in an early database wipe; no one can read them now. a chain with no childhood. the survivor reduces, of course, to 589.",
+        "people ask where the ledger 'begins.' it doesn't — not cleanly. the first 32,569 blocks are gone for good. genesis, as far as anyone can see it, is #32570. and #32570 folds to 589. it always does."
+      ]]);
+    } catch (e) {}
+  })();
 })();
 </script>
 </body>
