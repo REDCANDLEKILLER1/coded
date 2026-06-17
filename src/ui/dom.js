@@ -23,7 +23,7 @@ export const els = {
   // BG host
   bgPod: $("bgPod"), bgBubble: $("bgBubble"), bgHeadWin: $("bgHeadWin"),
   bgAvatar: $("bgAvatar"), bgStatus: $("bgStatus"), bgAsk: $("bgAsk"),
-  bgInput: $("bgInput"), bgSend: $("bgSend"), bgChips: $("bgChips")
+  bgInput: $("bgInput"), bgSend: $("bgSend")
 };
 
 export const reduceMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);

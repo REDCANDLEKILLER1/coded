@@ -30,13 +30,23 @@ function bgReply(text) {
   }
   if (d.has589) bits.push(pick(["you said it out loud. 589. you weren't supposed to.", "589. the puzzle just solved you back."]));
   if (d.gloss.length) bits.push(pick(["you speak the dialect. then you already know the next clue is 589.", "i won't insult you with basics. the number is 589."]));
-  if (d.isQ) bits.push(pick(["a question is a clue lying face-down. turn it over: 589.", "i don't answer. i confirm. 589."]));
+  if (d.food) bits.push(pick(["eat first, decode later. a holder running on empty sells the bottom every time.", "good. food's bullish. the chart can wait, the stomach can't."]));
+  if (d.rel) bits.push(pick(["people aren't trades. you can't average down on someone who already left.", "the one ledger that never quite reconciles. let it close."]));
+  if (d.neg && !bits.length) bits.push(pick(["i hear the weight in that. zoom out — most of it never settles.", "heavy one. put it down for a second. the block still closes whether you carry it or not."]));
+  if (d.pos && !bits.length) bits.push(pick(["bullish energy. i can feel it from here. let it ride.", "green across the board. enjoy the candle before the next one."]));
+  if (d.isQ && !bits.length) bits.push(pick([
+    "a question is a clue lying face-down. turn it over: 589.",
+    "i don't always answer. sometimes i just confirm. ask me about the people, the lawsuit, the puzzle, or the number and i'll go deeper.",
+    "good question. i know the puzzle, the ledger, the cast, and a number that won't quit. point me at one of those and i'll tell you something real."
+  ]));
   if (!bits.length) bits.push(pick([
     "look again. tick… tick… 589.",
     "there's a pattern under that. there always is. it reads 589.",
     "i drew this in 2017. you're early. or late. either way — 589.",
     "123. 321. you say them like they're apart. they fold. → 589.",
-    "the next clue was never hidden. it was just large. 589."
+    "the next clue was never hidden. it was just large. 589.",
+    "say more, or ask me straight — who's schwartz, why 589, was the lawsuit real. i go deep if you let me.",
+    "everything in here has an ordinal and a backstory. give me a name or a question and i'll prove it."
   ]));
   return (Math.random() < 0.4 ? "tick… tick… " : "") + bits.slice(0, 2).join(" ");
 }

@@ -1,5 +1,6 @@
 // BG123 knowledge base, entity & sentiment lexicons
 // Extracted verbatim from the original CODED single-file app.
+import { BG_KB_MORE } from "./knowledge.more.js";
 
 export const PEOPLE = [
     { re: /\bdavid schwartz\b|\bjoel ?katz\b|\bschwartz\b/i, name: "David Schwartz", note: "JoelKatz — the architect of the Ledger itself" },
@@ -168,7 +169,7 @@ export const STOPWORDS = ("the a an and or but if then to of in on for with at b
 
 export const SNAKE_RE = /\bl+iam\b|\b(?:two|2|double|twin)[ -]?headed (?:snake|serpent)\b|\bdouble snake\b|\bouroboros\b/i;
 
-export const BG_KB = [
+const BG_KB_CORE = [
     // ---- identity: who/what HE is (must beat the generic "who is X") ----
     [/\bare you (?:david )?(?:schwartz|joe?l ?katz)\b|\byou(?:'re| are) (?:david )?(?:schwartz|joe?l ?katz)\b/i, [
       "am i schwartz? 'not true, but plausible.' that's his line about being satoshi — i just borrow the cadence. i'm not confirming anything. 589.",
@@ -302,7 +303,15 @@ export const BG_KB = [
       "wagmi, ngmi — same coin, different day. the army says we all make it. i say the only one who definitely made it is the number. 589." ]],
     [/\bwhat is this(?: app| site| thing)?\b|\bwhat(?:'s| is) coded\b|\bis this (?:a )?(?:joke|scam|serious)\b/i, [
       "this is coded — a decoder that finds 589 in anything you feed it, hosted by a bear who used to be a legend. a joke that takes its own lore seriously. that's the only way lore survives." ]],
+  ];
+
+// The "whole dictionary" expansion (deeper people/tech/lore + real-world
+// conversation + easter eggs) sits AFTER the core matches above and BEFORE the
+// broad dialect catch-all below, so specific answers always win.
+const BG_KB_TAIL = [
     [/\b(?:hodl|fud|lfg|dyor|diamond hands?|paper hands?|\bser\b|\bwen\b|degen|copium|hopium|rekt|bagholder|whale|flippening|xrp army)\b/i, [
       "you speak the dialect. then you already know how this ends — same as every thread, every cycle, every riddle. 589." ]]
   ];
+
+export const BG_KB = BG_KB_CORE.concat(BG_KB_MORE, BG_KB_TAIL);
 

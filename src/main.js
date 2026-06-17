@@ -173,7 +173,6 @@ function wire() {
   els.bgHeadWin.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleAsk(); } });
   els.bgSend.addEventListener("click", () => { const t = els.bgInput.value.trim(); if (!t) return; els.bgInput.value = ""; chat(t); });
   els.bgInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); const t = els.bgInput.value.trim(); if (!t) return; els.bgInput.value = ""; chat(t); } });
-  els.bgChips.addEventListener("click", (e) => { const c = e.target.closest(".bg-chip"); if (!c) return; if (!els.bgAsk.classList.contains("show")) toggleAsk(); chat(c.getAttribute("data-q") || c.textContent); });
 
   // touch: poke the bear
   initTouch(els.bgAvatar, () => { buzz(10); if (!busy()) say(pick(["ow. respectfully. 589.", "tap all you want. still 589.", "i felt that. the ledger logged it.", "easy. i'm load-bearing lore."])); });

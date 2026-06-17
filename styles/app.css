@@ -17,7 +17,7 @@
      terminal chrome (path bar, input) so it still reads as a real console */
   .splash-logo, .splash-tag, .splash-intro, .splash-speech,
   .logo, .tagline, .field-label, .eyebrow, .number, .number-label,
-  .interpretation, .decode, .bg-bubble, .bg-name-tag, .bg-chip,
+  .interpretation, .decode, .bg-bubble, .bg-name-tag,
   footer, .start-activate, .splash-eyebrow {
     font-family: var(--display);
   }
@@ -644,14 +644,6 @@
   .bg-ask { display: none; align-self: stretch; flex-direction: column; gap: 7px; }
   .bg-ask.show { display: flex; margin-top: 9px; }
   .bg-ask-row { display: flex; gap: 7px; }
-  .bg-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-  .bg-chip {
-    appearance: none; cursor: pointer; font-family: var(--mono); font-size: 11px;
-    color: var(--ink); background: rgba(2,8,6,0.85); border: 1px solid var(--line);
-    border-radius: 999px; padding: 4px 9px; line-height: 1.2; transition: border-color .15s, color .15s, background .15s;
-  }
-  .bg-chip:hover { border-color: var(--green); color: var(--green); background: rgba(37,245,154,0.08); }
-  .bg-chip-go { border-color: rgba(37,245,154,0.5); color: var(--green); font-weight: 700; }
   .bg-input {
     flex: 1 1 auto; background: rgba(2,8,6,0.9); border: 1px solid var(--line); border-radius: 10px;
     color: var(--ink); font-family: var(--mono); font-size: 13px; padding: 9px 11px; outline: none;
