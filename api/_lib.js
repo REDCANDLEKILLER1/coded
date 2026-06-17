@@ -5,8 +5,8 @@ const GH = "https://api.github.com";
 
 export function cfg() {
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "";
-  const repo = process.env.SCORES_REPO || "REDCANDLEKILLER1/coded-scores";
-  const branch = process.env.SCORES_BRANCH || "main";
+  const repo = process.env.SCORES_REPO || "REDCANDLEKILLER1/coded";
+  const branch = process.env.SCORES_BRANCH || "scores";
   const path = process.env.SCORES_PATH || "leaderboard.json";
   return { token, repo, branch, path, ok: !!token };
 }
