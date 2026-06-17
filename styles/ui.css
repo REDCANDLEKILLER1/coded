@@ -51,7 +51,9 @@
   background: var(--glass); color: var(--green); border: 1px solid var(--line);
   font-size: 20px; line-height: 1; backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px); box-shadow: 0 6px 20px rgba(0,0,0,.4);
+  display: none;                       /* hidden behind the splash until the app is entered */
 }
+body.app-live .menu-btn { display: block; }
 .menu-btn:active { transform: translateY(1px); }
 .menu-veil { position: fixed; inset: 0; z-index: 58; background: rgba(2,6,11,0.55); opacity: 0; pointer-events: none; transition: opacity .2s; }
 .menu-veil.show { opacity: 1; pointer-events: auto; }

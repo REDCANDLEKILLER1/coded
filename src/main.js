@@ -48,6 +48,7 @@ bubble.setAfterSpeak(() => attn.bump());
 
 // ---- bring BG online (from the splash tap) ----
 function activate() {
+  document.body.classList.add("app-live");   // reveal the menu button (hidden under the splash)
   els.bgPod.classList.add("show"); els.bgPod.setAttribute("aria-hidden", "false");
   avatar.prime();
   if (!greeted) {

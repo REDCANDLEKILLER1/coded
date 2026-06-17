@@ -500,9 +500,10 @@
      ============================================================ */
   .splash {
     position: fixed; inset: 0; z-index: 40;
-    display: flex; align-items: center; justify-content: center;
+    display: flex;                       /* margin:auto on inner centers it, and scrolls when it can't fit */
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
     text-align: center;
-    padding: clamp(16px, 4vh, 40px);
+    padding: clamp(12px, 2.5vh, 32px) clamp(16px, 4vw, 40px);
     background:
       radial-gradient(120% 90% at 50% 0%, rgba(54,163,255,0.10), transparent 55%),
       radial-gradient(90% 80% at 50% 100%, rgba(37,245,154,0.12), transparent 60%),
@@ -511,7 +512,8 @@
     transition: opacity .6s ease, visibility .6s ease;
   }
   .splash.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-  .splash-inner { display: flex; flex-direction: column; align-items: center; gap: clamp(8px, 1.6vh, 16px); }
+  .splash-inner { margin: auto; display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.1vh, 13px); max-width: 100%; }
+  .splash-logo img { max-width: min(360px, 72vw); height: auto; display: block; }
   .splash-eyebrow { font-size: 10.5px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; }
   .splash-logo {
     margin: 0; font-weight: 800; color: var(--green);
@@ -532,7 +534,7 @@
   /* the animated circle = ACTIVATE button (video keeps its own art/glow) */
   .start-orb {
     position: relative; appearance: none; border: none; background: none; cursor: pointer;
-    width: clamp(190px, 56vw, 300px); height: clamp(190px, 56vw, 300px);
+    width: clamp(150px, 40vw, 216px); height: clamp(150px, 40vw, 216px);
     padding: 0; display: grid; place-items: center;
     transition: transform .15s ease, filter .2s ease;
   }
