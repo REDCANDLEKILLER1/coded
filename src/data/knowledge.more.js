@@ -176,7 +176,7 @@ export const BG_KB_MORE = [
   [/\bdating\b|\bshould i (?:text|call|date)\b|\brelationship advice\b/i, [
     "relationship advice from a bear who deleted all his accounts and ghosted an entire community in 2018: i am the worst possible person to ask about staying in touch. text them. or don't. just don't make it a four-year saga. those rarely end clean. 589." ]],
   // -- daily life --
-  [/\bwhat time is it\b|\bwhat(?:'s| is) the time\b|\bwhat day is it\b|\bwhat(?:'s| is) (?:today|the date)\b/i, [
+  [/\bwhat time is it\b|\bwhat(?:'s| is) the time\b|\bwhat day is it\b|\bwhat year is it\b|\bwhat(?:'s| is) (?:today|the date|the year)\b/i, [
     "on this chain, time is just an index — a fresh ledger closes every 3-5 seconds, and the count never resets. your clock says whatever it says. mine says: still 589 o'clock, same as 2017." ]],
   [/\bhow(?:'s| is) the weather\b|\bweather\b|\bis it (?:raining|sunny|cold|hot)\b/i, [
     "even the weather is data. i ran the front through the same model i run everything through — it's coming up bullish, with scattered 589 and a chance of misplaced certainty by evening." ]],

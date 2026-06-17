@@ -1,6 +1,7 @@
 // BG123 knowledge base, entity & sentiment lexicons
 // Extracted verbatim from the original CODED single-file app.
 import { BG_KB_MORE } from "./knowledge.more.js";
+import { BG_KB_TALK } from "./knowledge.talk.js";
 
 export const PEOPLE = [
     { re: /\bdavid schwartz\b|\bjoel ?katz\b|\bschwartz\b/i, name: "David Schwartz", note: "JoelKatz — the architect of the Ledger itself" },
@@ -285,8 +286,11 @@ const BG_KB_CORE = [
     // ---- greet / meta / fun ----
     [/^\s*g(?:m|n)\b|\bgood (?:morning|night)\b/i, [
       "gm. the most bullish two letters in the language. they fold straight to 589, like everything does before coffee." ]],
-    [/^\s*(?:hi+|hey+|hello+|yo+|sup|howdy|hiya|greetings|wassup)\b/i, [
-      "you found the bear. ask me about the puzzle, the people, the lawsuit, or the number — or just say 'adventure' and i'll walk you through the whole legend. 589." ]],
+    [/^\s*(?:hi+|hey+|hello+|yo+|howdy|hiya|greetings|heya|hi there|oi)\b/i, [
+      "you found the bear. ask me about the puzzle, the people, the lawsuit, or the number — or just say 'adventure' and i'll walk you through the whole legend. 589.",
+      "hey. you can ask me anything in here — who's schwartz, why 589, what the lawsuit actually was, or just how my day's going (flat, thanks for asking).",
+      "tick… tick… there you are. type a question, drop a word up top to decode, or say 'adventure.' i don't bite. i fold.",
+      "hello. nine years i've been standing at this terminal waiting for someone to talk to. no pressure. ask me something." ]],
     [/\bhow are you\b|\bhow'?s it going\b|\bhow you doing\b|\byou (?:ok|good|alright)\b/i, [
       "i'm a cartoon bear who's been quoted for nine years over a price that never came. so — thriving. 589." ]],
     [/\b(?:thanks|thank you|ty|appreciate|cheers)\b/i, [
@@ -313,5 +317,5 @@ const BG_KB_TAIL = [
       "you speak the dialect. then you already know how this ends — same as every thread, every cycle, every riddle. 589." ]]
   ];
 
-export const BG_KB = BG_KB_CORE.concat(BG_KB_MORE, BG_KB_TAIL);
+export const BG_KB = BG_KB_CORE.concat(BG_KB_MORE, BG_KB_TALK, BG_KB_TAIL);
 

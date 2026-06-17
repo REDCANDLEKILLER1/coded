@@ -32,7 +32,7 @@ function gameSpeak(line) { toast(line); voice.say(line); }
 function openGames() {
   try { localStorage.setItem("coded_games_seen", "1"); } catch (e) {}
   if (els.gamesBtn) els.gamesBtn.classList.remove("pulse");
-  openHub({ speak: gameSpeak, launch: (id) => { if (id === "hunt") openHunt({ speak: gameSpeak }); } });
+  openHub({ speak: gameSpeak, launch: (id) => { if (id === "hunt") openHunt({ speak: gameSpeak, voice: (l) => voice.say(l) }); } });
 }
 
 // ---- attention (ambient chatter) ----

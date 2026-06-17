@@ -5,18 +5,39 @@
 // multiply your score; levels grow the board and thin out the targets.
 // Game over posts your score to the GLOBAL leaderboard (only if it's a new best).
 import { createCartridge } from "./cartridge.js";
-import { pick } from "../util.js";
+import { pick, makePicker } from "../util.js";
 import * as lb from "./leaderboard.js";
+import { levelUp } from "./celebrate.js";
 
 let cart = null;
 const SEQ = ["5", "8", "9"];
 const HI_KEY = "coded_hunt_hi";
 
+// BG's level-up congratulations — different each time (anti-repeat), {n} = level
+const repick = makePicker({});
+const CONGRATS = [
+  "level {n}. you closed enough blocks to make me look up from my drawing. respect.",
+  "that's level {n}. the ledger noticed — and it doesn't notice much.",
+  "level {n}. ding ding ding. somewhere a chart turned green out of sheer respect.",
+  "look at you. level {n}. nine years i waited for someone with this kind of pattern-vision.",
+  "level {n}. bigger board, shyer fives. you found them anyway. clean.",
+  "block after block after block. level {n}. the escrow's getting nervous.",
+  "level {n} unlocked. i'd hand you a prize but the prize was always the number. still — nice.",
+  "five. eight. nine. again. level {n}. the rhythm chose you.",
+  "level {n}. you keep this up and they'll write a riddle about YOU.",
+  "certified pattern-seer. level {n}. apophenia, but the good kind.",
+  "level {n}. faster than i can deflect. that's the highest compliment a bear can give.",
+  "level {n}. the prophecy missed by three orders of magnitude. your aim's better than mine.",
+  "tick… tick… level {n}. the number's proud, and the number is never proud.",
+  "level {n}. you're decoding reality faster than it can reshuffle. keep going."
+];
+function congrats(level) { return repick(CONGRATS, "lvl").replace("{n}", level); }
+
 function loadHi() { try { return +(localStorage.getItem(HI_KEY) || 0) || 0; } catch (e) { return 0; } }
 function saveHi(v) { try { localStorage.setItem(HI_KEY, String(v)); } catch (e) {} }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-export function openHunt({ speak }) {
+export function openHunt({ speak, voice }) {
   if (!cart) cart = createCartridge("589 HUNT");
   cart.setTitle("589 HUNT"); cart.setHud("HI " + loadHi());
   cart.body.innerHTML = "";
@@ -57,7 +78,7 @@ export function openHunt({ speak }) {
 
   function startGame() {
     root.innerHTML = "";
-    active = run(root, cart, speak, (finalScore, maxCombo, level) => { active = null; showOver(finalScore, maxCombo, level); });
+    active = run(root, cart, speak, voice, (finalScore, maxCombo, level) => { active = null; showOver(finalScore, maxCombo, level); });
   }
 
   function showOver(finalScore, maxCombo, level) {
@@ -102,9 +123,9 @@ export function openHunt({ speak }) {
 }
 
 // ---- the actual game ----
-function run(root, cart, speak, onOver) {
+function run(root, cart, speak, voice, onOver) {
   let score = 0, level = 1, blocks = 0, step = 0, combo = 0, maxCombo = 0;
-  let alive = true, raf = null, last = 0;
+  let alive = true, paused = false, raf = null, last = 0;
   const TIME_CAP = 26000;
   let timeLeft = 22000;
   let digits = [], tiles = [];
@@ -173,9 +194,9 @@ function run(root, cart, speak, onOver) {
         flashMsg("BLOCK CLOSED  +" + gain.toLocaleString(), "good");
         if (blocks % 4 === 0) {
           level++;
-          speak(pick(["level " + level + ". bigger board, fewer fives. focus.", "it thins out now. dig harder. 589.", "more noise, less signal. that's the game."]));
-          buildBoard();
-          flashMsg("LEVEL " + level, "level");
+          buildBoard();                         // grow the board behind the celebration
+          paused = true; last = 0;              // freeze the clock during the big moment
+          levelUp(root, { level, line: congrats(level), voice, onDone: () => { paused = false; last = 0; } });
         } else if (Math.random() < 0.4) {
           speak(pick(["clean. five-eight-nine.", "block closed. the ledger thanks you.", "that's the rhythm. again."]));
         }
@@ -192,6 +213,7 @@ function run(root, cart, speak, onOver) {
 
   function loop(ts) {
     if (!alive) return;
+    if (paused) { last = ts; raf = requestAnimationFrame(loop); return; }   // clock frozen during level-up
     if (!last) last = ts;
     const dt = Math.min(100, ts - last); last = ts;
     timeLeft -= dt;
