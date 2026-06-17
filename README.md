@@ -28,7 +28,7 @@ src/
     reasoner          the fold-to-589 engine
     certificate       proof + the 5 cipher lenses (all land on 589)
     memory            long-term + episodic + working (conversation threading)
-    mood              drifting affect → drives word choice + avatar face
+    mood              drifting affect → drives word choice
     intent            fast "what do you want" classifier
     persona           BG's voice: knowledge + adventure + anti-repeat + mood
     attention         context-aware ambient chatter
@@ -61,14 +61,14 @@ npm test     # headless brain tests (no browser needed)
 
 ```
 assets/
-  avatar/   calm.png talking.png thinking.png sly.png spooked.png proud.png  (BG's 6 moods)
+  avatar/   talking.mp4   (BG's face — the talking-loop video)
   brand/    logo.png  splash.png
   game/     ledger-block.png  riddle-tile.png   (Part 2)
 ```
 
-BG's face is driven by his mood (see `brain/mood.js` → `ui/avatar.js`); while he
-speaks it flips to `talking.png`. If the art ever fails to load, the CSS fallback
-face shows through — nothing breaks.
+BG's face is just the `talking.mp4` loop: it plays while he speaks and pauses on
+a frame at rest. If the video ever fails to load, the CSS fallback orb shows
+through — nothing breaks.
 
 ## Deploying
 

@@ -1,35 +1,22 @@
-// avatar.js — BG's face. Two layers of the SAME masked-bear character:
-//   • mood stills (assets/avatar/<mood>.png) shown at rest — his expression
-//     follows mood.js (calm / thinking / sly / spooked / proud).
-//   • a talking-loop VIDEO (assets/avatar/talking.mp4) that plays on top while
-//     he speaks, so his mouth actually moves. Pauses + hides when he stops,
-//     revealing the mood still underneath.
-// If the video can't play, we fall back to the talking.png still. If the stills
-// fail too, the CSS fallback face shows through. Nothing breaks.
+// avatar.js — BG's face is just the talking-loop VIDEO (assets/avatar/talking.mp4).
+// It plays while he speaks so his mouth moves, and pauses on a frame at rest.
+// No mood stills — the video has him talking, and that's enough. If the video
+// can't play at all, the CSS fallback orb shows through. Nothing breaks.
 import { els } from "./dom.js";
 
-const EXPRESSIONS = ["calm", "talking", "thinking", "sly", "spooked", "proud"];
-let exprImg = null, video = null, videoOk = false, curExpr = "calm", busy = false;
+let video = null, videoOk = false, busy = false;
 
 export function mount() {
   const host = els.bgAvatar; if (!host) return;
 
   const fallback = host.querySelector(".bg-avatar-fallback");
-  exprImg = document.createElement("img");
-  exprImg.className = "bg-expr"; exprImg.alt = ""; exprImg.style.display = "none";
-  exprImg.onload = () => { exprImg.style.display = "block"; if (fallback) fallback.style.display = "none"; };
-  exprImg.onerror = () => { exprImg.style.display = "none"; if (fallback) fallback.style.display = ""; };
-  host.appendChild(exprImg);
-  EXPRESSIONS.forEach((k) => { const i = new Image(); i.src = "assets/avatar/" + k + ".png"; });
-  setExpression("calm");
-
   const v = document.createElement("video");
   v.className = "bg-video"; v.muted = true; v.loop = true; v.playsInline = true;
   v.setAttribute("muted", ""); v.setAttribute("playsinline", ""); v.setAttribute("loop", ""); v.setAttribute("preload", "auto");
-  v.style.display = "none";
-  v.onerror = () => { videoOk = false; if (v.parentNode) v.parentNode.removeChild(v); video = null; };
+  v.onerror = () => { videoOk = false; if (v.parentNode) v.parentNode.removeChild(v); video = null; if (fallback) fallback.style.display = ""; };
   v.addEventListener("loadeddata", () => {
     videoOk = true;
+    if (fallback) fallback.style.display = "none";
     if (v._primed) return; v._primed = true;
     const p = v.play && v.play();
     if (p && p.then) p.then(() => setTimeout(() => { try { v.pause(); } catch (e) {} }, 70)).catch(() => {});
@@ -46,22 +33,15 @@ export function prime() {
   if (p && p.then) p.then(() => setTimeout(() => { try { video.pause(); } catch (e) {} }, 90)).catch(() => {});
 }
 
-export function setExpression(key) {
-  if (EXPRESSIONS.indexOf(key) < 0) key = "calm";
-  curExpr = key;
-  if (exprImg) exprImg.src = "assets/avatar/" + key + ".png";
-}
+// kept as a no-op so mood-driven callers don't need to know the face is just video now
+export function setExpression() {}
 
 export function setTalking(on) {
   if (els.bgAvatar) els.bgAvatar.classList.toggle("talking", on);
   if (els.bgStatus) els.bgStatus.classList.toggle("live", on);
   if (videoOk && video) {
-    video.style.display = on ? "block" : "none";
     if (on) { const p = video.play && video.play(); if (p && p.catch) p.catch(() => {}); }
     else if (!busy) { try { video.pause(); } catch (e) {} }
-  } else if (exprImg) {
-    // no video → flip the still between the talking face and the mood face
-    exprImg.src = "assets/avatar/" + (on ? "talking" : curExpr) + ".png";
   }
 }
 
