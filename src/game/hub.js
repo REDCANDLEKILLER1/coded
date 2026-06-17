@@ -4,7 +4,7 @@ import { createCartridge } from "./cartridge.js";
 
 let cart = null;
 const GAMES = [
-  { id: "hunt",   name: "589 Hunt",        desc: "catch the falling rain — click 5, 8, 9 in order to close a block.", glyph: "589", playable: true },
+  { id: "hunt",   name: "589 Hunt",        desc: "the board fills with numbers — find 5·8·9 in order, beat the clock, climb the global board.", glyph: "589", playable: true },
   { id: "miner",  name: "Ledger Miner",    desc: "tap to close ledgers, earn drops, unlock the lore.", img: "assets/game/ledger-block.png", playable: false },
   { id: "riddle", name: "Read the Riddle", desc: "find the hidden symbols before the timer. the bear grades your prophecy.", img: "assets/game/riddle-tile.png", playable: false }
 ];

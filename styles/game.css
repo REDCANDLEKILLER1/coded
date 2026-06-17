@@ -35,28 +35,96 @@
 .hub-card.soon { opacity: .6; }
 .hub-card.soon .hub-name::after { content: " · soon"; color: var(--gold); font-size: 12px; }
 
-/* ---- 589 Hunt ---- */
-.hunt-field { position: absolute; inset: 0; overflow: hidden; touch-action: manipulation; }
-.hunt-digit {
-  position: absolute; top: -60px; font-family: var(--display); font-weight: 800;
-  font-size: 38px; cursor: pointer; user-select: none; will-change: transform;
-  color: var(--muted); text-shadow: 0 0 14px rgba(37,245,154,0.25);
+/* ---- 589 Hunt (v2) — grid hunt + clock + leaderboard ---- */
+.hunt { position: absolute; inset: 0; display: flex; flex-direction: column; }
+
+/* gameplay HUD */
+.hunt-hud { padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
+.hh-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hh-target { font: 700 13px/1 var(--mono); color: var(--muted); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
+.hh-target .hh-find {
+  font-family: var(--display); font-size: 30px; color: var(--green);
+  text-shadow: 0 0 16px rgba(37,245,154,0.7); line-height: 1;
 }
-.hunt-digit.target { color: var(--green); text-shadow: 0 0 18px rgba(37,245,154,0.7); }
-.hunt-digit.hit { color: var(--gold); transform: scale(1.5); opacity: 0; transition: .2s; }
-.hunt-digit.bad { color: var(--danger); transition: .12s; }
-.hunt-seq { position: absolute; top: 10px; left: 0; right: 0; text-align: center; pointer-events: none; }
-.hunt-seq b { font-family: var(--display); font-size: 26px; letter-spacing: 8px; }
-.hunt-seq .done { color: var(--green); } .hunt-seq .next { color: var(--gold); } .hunt-seq .todo { color: var(--muted); opacity: .5; }
-.hunt-flash {
-  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none;
-  font-family: var(--display); font-size: 40px; color: var(--green); opacity: 0;
+.hh-seq { display: flex; gap: 7px; font-family: var(--display); font-size: 22px; letter-spacing: 2px; }
+.hh-seq .done { color: var(--green); } .hh-seq .now { color: var(--gold); text-shadow: 0 0 12px rgba(255,210,58,0.6); } .hh-seq .todo { color: var(--muted); opacity: .45; }
+.hh-right { text-align: right; font-family: var(--mono); }
+.hh-score { display: block; font-size: 18px; font-weight: 800; color: var(--ink); }
+.hh-combo { display: block; font-size: 11px; color: var(--gold); min-height: 13px; letter-spacing: .5px; }
+.hh-timebar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.hh-timebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), #6bffc0); transition: width .1s linear; }
+.hh-timebar.low i { background: linear-gradient(90deg, #ff5470, var(--gold)); }
+
+/* the number grid */
+.hunt-grid {
+  flex: 1 1 auto; min-height: 0; display: grid; gap: 6px;
+  grid-template-columns: repeat(var(--cols, 5), 1fr); grid-auto-rows: 1fr;
+  padding: 4px 14px 16px;
 }
-.hunt-flash.show { animation: huntflash .7s ease; }
-@keyframes huntflash { 0% { opacity: 0; transform: scale(.8); } 30% { opacity: 1; transform: scale(1.05); } 100% { opacity: 0; transform: scale(1.2); } }
-.hunt-start { position: absolute; inset: 0; display: grid; place-items: center; }
-.hunt-start button {
+.htile {
+  appearance: none; cursor: pointer; min-height: 0;
+  font-family: var(--display); font-size: clamp(18px, 6.4vmin, 34px); color: var(--ink);
+  background: rgba(8,22,16,0.7); border: 1px solid var(--line); border-radius: 12px;
+  display: grid; place-items: center; user-select: none; transition: transform .06s, background .12s, color .12s, border-color .12s;
+}
+.htile:active { transform: scale(0.94); }
+.htile.good { background: rgba(37,245,154,0.85); color: #02140c; border-color: var(--green); transform: scale(1.06); box-shadow: 0 0 18px rgba(37,245,154,0.6); }
+.htile.bad { background: rgba(255,84,112,0.8); color: #fff; border-color: #ff5470; }
+
+.hunt-flash2 {
+  position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
+  font-family: var(--display); font-size: 34px; color: var(--green); opacity: 0;
+}
+.hunt-flash2.show { animation: huntflash2 .8s ease; }
+.hunt-flash2.good { color: var(--green); } .hunt-flash2.bad { color: #ff5470; } .hunt-flash2.level { color: var(--gold); font-size: 44px; }
+@keyframes huntflash2 { 0% { opacity: 0; transform: translateY(8px) scale(.9); } 25% { opacity: 1; transform: translateY(0) scale(1.04); } 100% { opacity: 0; transform: translateY(-10px) scale(1.1); } }
+
+/* start / game-over screens */
+.hunt-screen {
+  position: absolute; inset: 0; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 20px 18px 28px; gap: 12px;
+}
+.hunt-h { font-family: var(--display); color: var(--green); font-size: 34px; letter-spacing: 1px; margin: 6px 0 0; }
+.hunt-h.best { color: var(--gold); text-shadow: 0 0 22px rgba(255,210,58,0.5); }
+.hunt-sub { color: var(--muted); font: 400 13.5px/1.55 var(--mono); max-width: 440px; }
+.hunt-sub b { color: var(--green); }
+.hunt-play {
   font-family: var(--display); font-size: 22px; color: #02120c; background: var(--green);
-  border: none; border-radius: 14px; padding: 14px 28px; cursor: pointer;
+  border: none; border-radius: 14px; padding: 13px 30px; cursor: pointer; letter-spacing: 1px;
+  box-shadow: 0 10px 26px rgba(37,245,154,0.3);
 }
-@media (prefers-reduced-motion: reduce) { .hunt-flash.show { animation: none; } }
+.hunt-play:active { transform: translateY(1px); }
+.hunt-final { font-family: var(--display); font-size: 64px; line-height: 1; color: var(--ink); text-shadow: 0 0 30px rgba(37,245,154,0.25); }
+.hunt-final-label { color: var(--muted); font: 600 12.5px/1.3 var(--mono); letter-spacing: .5px; margin-top: -4px; }
+
+.hunt-submit { display: flex; gap: 8px; width: min(360px, 100%); }
+.hunt-name {
+  flex: 1 1 auto; background: rgba(2,8,6,0.9); border: 1px solid var(--line); border-radius: 11px;
+  color: var(--ink); font: 800 16px/1 var(--mono); letter-spacing: 3px; text-transform: uppercase;
+  padding: 12px 13px; outline: none; text-align: center;
+}
+.hunt-name:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(37,245,154,0.2); }
+.hunt-send {
+  flex: 0 0 auto; appearance: none; border: none; cursor: pointer; border-radius: 11px;
+  background: linear-gradient(90deg, var(--green), #6bffc0); color: #02140c; font: 800 13px/1 var(--mono); padding: 0 16px; letter-spacing: 1px;
+}
+.hunt-send:disabled { opacity: .7; }
+.hunt-note { color: var(--gold); font: 600 12px/1.3 var(--mono); min-height: 14px; }
+
+/* leaderboard list */
+.hunt-board-wrap { width: min(420px, 100%); margin-top: 4px; }
+.hunt-board-title { font: 800 12px/1 var(--mono); color: var(--muted); letter-spacing: 1.5px; margin-bottom: 8px; }
+.hunt-board { display: flex; flex-direction: column; gap: 4px; }
+.hb-row {
+  display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 8px;
+  padding: 8px 11px; border-radius: 10px; background: rgba(6,18,14,0.55); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 13.5px;
+}
+.hb-row.me { border-color: var(--green); background: rgba(37,245,154,0.1); }
+.hb-rank { color: var(--muted); font-weight: 800; font-size: 12px; }
+.hb-name { color: var(--ink); font-weight: 700; letter-spacing: 1px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-score { color: var(--green); font-weight: 800; }
+.hb-empty { color: var(--muted); font: 400 12.5px/1.5 var(--mono); padding: 10px; }
+
+@media (prefers-reduced-motion: reduce) { .hunt-flash2.show { animation: none; } .htile.good { transform: none; } }
