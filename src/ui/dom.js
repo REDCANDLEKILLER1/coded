@@ -8,7 +8,7 @@ export const els = {
   orbMedia: $("orbMedia"), splashSpeech: $("splashSpeech"),
   bar: $("bar"),
   input: $("input"), decodeBtn: $("decodeBtn"),
-  imageBtn: $("imageBtn"), randomBtn: $("randomBtn"), dailyBtn: $("dailyBtn"),
+  imageBtn: $("imageBtn"), randomBtn: $("randomBtn"), dailyBtn: $("dailyBtn"), gamesBtn: $("gamesBtn"),
   audioBtn: $("audioBtn"), micBtn: $("micBtn"), clearBtn: $("clearBtn"), imgInput: $("imgInput"),
   lenses: $("lenses"),
   hint: $("hint"), terminal: $("terminal"),

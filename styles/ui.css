@@ -78,10 +78,40 @@
 /* ---- BG-narrated tutorial coachmarks ---- */
 .coach-veil { position: fixed; inset: 0; z-index: 40; background: rgba(2,6,11,0.6); }
 .coach-target {
-  position: relative; z-index: 45 !important;
   outline: 2px solid var(--green); outline-offset: 3px; border-radius: 10px;
   box-shadow: 0 0 0 6px rgba(37,245,154,0.18), 0 0 30px rgba(37,245,154,0.4);
   animation: coachpulse 1.4s ease-in-out infinite;
 }
+/* lift a static/relative target above the dimming veil (fixed ones are already above) */
+.coach-lift { position: relative; z-index: 45 !important; }
 @keyframes coachpulse { 0%,100% { box-shadow: 0 0 0 6px rgba(37,245,154,0.18), 0 0 24px rgba(37,245,154,0.35); } 50% { box-shadow: 0 0 0 9px rgba(37,245,154,0.10), 0 0 38px rgba(37,245,154,0.55); } }
-@media (prefers-reduced-motion: reduce) { .coach-target, #micBtn.live, .calc-rows .warn { animation: none; } }
+.coach-hot { outline-color: #ffd23a; box-shadow: 0 0 0 6px rgba(255,210,58,0.22), 0 0 34px rgba(255,210,58,0.5); }
+@media (prefers-reduced-motion: reduce) { .coach-target, .ghost.games.pulse, #micBtn.live, .calc-rows .warn { animation: none; } }
+
+/* tooltip card for the spotlight tour */
+.coach-card {
+  position: fixed; z-index: 46; max-width: 340px;
+  background: rgba(6,18,14,0.97); border: 1px solid rgba(37,245,154,0.45);
+  border-radius: 14px; padding: 13px 14px 11px;
+  box-shadow: 0 14px 40px rgba(0,0,0,0.55), 0 0 26px rgba(37,245,154,0.16);
+  color: var(--ink); font-family: var(--mono);
+}
+.coach-card .coach-text { font-size: 14px; line-height: 1.5; }
+.coach-card .coach-row { display: flex; align-items: center; justify-content: space-between; margin-top: 11px; gap: 10px; }
+.coach-card .coach-count { color: var(--muted); font-size: 11px; letter-spacing: 1px; }
+.coach-card .coach-btns { display: flex; gap: 8px; }
+.coach-card button {
+  appearance: none; cursor: pointer; font-family: var(--mono); font-size: 13px; font-weight: 700;
+  border-radius: 9px; padding: 8px 13px; border: 1px solid var(--line); background: rgba(2,8,6,0.7); color: var(--muted);
+}
+.coach-card .coach-next { border-color: var(--green); color: #02140c; background: linear-gradient(90deg, var(--green), #6bffc0); }
+.coach-card .coach-skip:hover { color: var(--ink); }
+
+/* the on-screen 🎮 Games button — made obvious */
+.ghost.games { color: var(--green); border-color: rgba(37,245,154,0.55); background: rgba(37,245,154,0.07); font-weight: 700; }
+.ghost.games:hover { color: #6bffc0; border-color: var(--green); box-shadow: 0 0 16px rgba(37,245,154,0.25); }
+.ghost.games.pulse { animation: gamesPulse 1.8s ease-in-out infinite; }
+@keyframes gamesPulse {
+  0%,100% { box-shadow: 0 0 0 0 rgba(37,245,154,0.0); border-color: rgba(37,245,154,0.55); }
+  50% { box-shadow: 0 0 0 5px rgba(37,245,154,0.16), 0 0 18px rgba(37,245,154,0.4); border-color: var(--green); }
+}

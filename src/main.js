@@ -11,6 +11,7 @@ import { initMenu, startTutorial } from "./ui/menu.js";
 import { openHub } from "./game/hub.js";
 import { openHunt } from "./game/hunt.js";
 import { createAttention } from "./brain/attention.js";
+import { initPWA } from "./pwa.js";
 import * as brain from "./brain/brain.js";
 import * as voice from "./senses/voice.js";
 import * as station from "./senses/station.js";
@@ -27,6 +28,12 @@ let running = false, greeted = false, audioOn = false;
 function say(text, done) { avatar.setExpression(brain.expression()); bubble.speak(text, done); }
 // ---- BG heckles from inside a game (his bubble is behind the cartridge, so toast + voice) ----
 function gameSpeak(line) { toast(line); voice.say(line); }
+// ---- open the games hub (shared by the on-screen 🎮 button and the menu) ----
+function openGames() {
+  try { localStorage.setItem("coded_games_seen", "1"); } catch (e) {}
+  if (els.gamesBtn) els.gamesBtn.classList.remove("pulse");
+  openHub({ speak: gameSpeak, launch: (id) => { if (id === "hunt") openHunt({ speak: gameSpeak }); } });
+}
 
 // ---- attention (ambient chatter) ----
 const attn = createAttention({
@@ -43,7 +50,17 @@ bubble.setAfterSpeak(() => attn.bump());
 function activate() {
   els.bgPod.classList.add("show"); els.bgPod.setAttribute("aria-hidden", "false");
   avatar.prime();
-  if (!greeted) { greeted = true; setTimeout(() => say(brain.greeting()), 650); }
+  if (!greeted) {
+    greeted = true;
+    setTimeout(() => {
+      say(brain.greeting());
+      let onboarded = false; try { onboarded = !!localStorage.getItem("coded_onboarded"); } catch (e) {}
+      if (!onboarded) {
+        try { localStorage.setItem("coded_onboarded", "1"); } catch (e) {}
+        setTimeout(() => { if (!running) startTutorial((line) => say(line)); }, 2800);
+      }
+    }, 650);
+  }
   attn.start();
   // gyro: parallax + shake-to-decode (request iOS permission on this user gesture)
   if (tilt.supported && !reduceMotion) {
@@ -138,6 +155,7 @@ function wire() {
   els.input.addEventListener("keydown", (e) => { if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); decode(); } });
   els.randomBtn.addEventListener("click", () => { els.input.value = pick(SAMPLES); autoGrow(); decode(); });
   els.dailyBtn.addEventListener("click", runDaily);
+  if (els.gamesBtn) els.gamesBtn.addEventListener("click", openGames);
   els.imageBtn.addEventListener("click", () => els.imgInput.click());
   els.imgInput.addEventListener("change", () => {
     const f = els.imgInput.files && els.imgInput.files[0]; if (!f) return;
@@ -186,7 +204,7 @@ function wire() {
     earsSupported: ears.supported, isEars: () => !!(mic && mic.isListening()), toggleEars: toggleMic,
     tutorial: () => startTutorial((line) => say(line)),
     legend: () => { if (!els.bgAsk.classList.contains("show")) toggleAsk(); chat("adventure"); },
-    games: () => openHub({ speak: gameSpeak, launch: (id) => { if (id === "hunt") openHunt({ speak: gameSpeak }); } }),
+    games: openGames,
     about: () => say(brain.chat("what is 589?"))
   });
 
@@ -196,9 +214,12 @@ function wire() {
 }
 
 // ---- boot ----
+initPWA();
 avatar.mount();
 initMatrix();
 wire();
+// nudge the 🎮 button until the player has opened the games at least once
+try { if (!localStorage.getItem("coded_games_seen") && els.gamesBtn) els.gamesBtn.classList.add("pulse"); } catch (e) {}
 initSplash(() => {
   activate();
   const pending = readHash();
