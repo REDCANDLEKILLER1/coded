@@ -39,18 +39,21 @@
 .hunt { position: absolute; inset: 0; display: flex; flex-direction: column; }
 
 /* gameplay HUD */
-.hunt-hud { padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 8px; flex: 0 0 auto; }
-.hh-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hunt-hud { padding: 10px 14px 8px; display: flex; flex-direction: column; gap: 7px; flex: 0 0 auto; }
+.hh-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hh-level, .hh-scorebox { font: 800 12px/1 var(--mono); letter-spacing: 1.5px; color: var(--muted); }
+.hh-level b { font-family: var(--display); font-size: 26px; color: var(--green); margin-left: 5px; text-shadow: 0 0 16px rgba(37,245,154,0.55); vertical-align: -2px; }
+.hh-scorebox b { font-family: var(--display); font-size: 22px; color: var(--ink); margin-left: 5px; vertical-align: -2px; }
+.hh-mid { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .hh-target { font: 700 13px/1 var(--mono); color: var(--muted); letter-spacing: 1px; display: flex; align-items: center; gap: 8px; }
 .hh-target .hh-find {
-  font-family: var(--display); font-size: 30px; color: var(--green);
-  text-shadow: 0 0 16px rgba(37,245,154,0.7); line-height: 1;
+  font-family: var(--display); font-size: 30px; color: var(--gold);
+  text-shadow: 0 0 16px rgba(255,210,58,0.7); line-height: 1;
 }
 .hh-seq { display: flex; gap: 7px; font-family: var(--display); font-size: 22px; letter-spacing: 2px; }
 .hh-seq .done { color: var(--green); } .hh-seq .now { color: var(--gold); text-shadow: 0 0 12px rgba(255,210,58,0.6); } .hh-seq .todo { color: var(--muted); opacity: .45; }
-.hh-right { text-align: right; font-family: var(--mono); }
-.hh-score { display: block; font-size: 18px; font-weight: 800; color: var(--ink); }
-.hh-combo { display: block; font-size: 11px; color: var(--gold); min-height: 13px; letter-spacing: .5px; }
+.hh-combo { font: 800 11px/1 var(--mono); letter-spacing: 1px; color: var(--gold); min-width: 70px; text-align: right; opacity: 0; transition: opacity .15s; }
+.hh-combo.on { opacity: 1; text-shadow: 0 0 10px rgba(255,210,58,0.5); }
 .hh-timebar { height: 8px; border-radius: 999px; background: rgba(255,255,255,0.06); overflow: hidden; }
 .hh-timebar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--green), #6bffc0); transition: width .1s linear; }
 .hh-timebar.low i { background: linear-gradient(90deg, #ff5470, var(--gold)); }

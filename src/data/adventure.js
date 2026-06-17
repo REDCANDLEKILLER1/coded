@@ -2,7 +2,7 @@
 // Extracted verbatim from the original CODED single-file app.
 
 export const BG_ADV = [
-    "you said the word. the puzzle opens. i'll walk you through the whole legend — the bear, the riddles, the number, the men behind the curtain. say anything to keep going. say 'stop' to step out. tick… tick…",
+    "you said the word. the puzzle opens. i'll walk you through the whole legend — the bear, the riddles, the number, the men behind the curtain. say 'next' to keep going; ask me a real question any time and we step out. tick… tick…",
     "chapter one — the bear. 2017. a jester-crowned cartoon bear starts posting comic riddles on the ripple subreddit. no text, no calls — just images dense with chess pieces and flags. within weeks, thousands of followers and one job: decode me. keep going.",
     "chapter two — the method. every riddle got 'solved' after the news already broke. a moneygram hint here, a ripple deal there, always read backwards into the drawing. that's not prophecy — it's the most flattering kind of pattern-matching. but oh, it felt like prophecy. next.",
     "chapter three — the castle. a knight at the gate, a king with a cracked crown, the bear watching from the wall. the army crowned the knight 'garlinghouse' and the broken king 'the old financial system.' schwartz once posted a castle of his own and everyone gasped. nobody confirmed a thing. that's the design. keep walking.",

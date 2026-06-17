@@ -291,8 +291,10 @@ const BG_KB_CORE = [
       "hey. you can ask me anything in here — who's schwartz, why 589, what the lawsuit actually was, or just how my day's going (flat, thanks for asking).",
       "tick… tick… there you are. type a question, drop a word up top to decode, or say 'adventure.' i don't bite. i fold.",
       "hello. nine years i've been standing at this terminal waiting for someone to talk to. no pressure. ask me something." ]],
-    [/\bhow are you\b|\bhow'?s it going\b|\bhow you doing\b|\byou (?:ok|good|alright)\b/i, [
-      "i'm a cartoon bear who's been quoted for nine years over a price that never came. so — thriving. 589." ]],
+    [/\bhow are you\b|\bhow(?:'?s| is| was| are) (?:it going|you|ya|your day|the day|things|everything)\b|\bhow you doing\b|\byou (?:ok|good|alright)\b/i, [
+      "i'm a cartoon bear who's been quoted for nine years over a price that never came. so — thriving. how about you?",
+      "my day? i drew one number in 2017 and i've been living off it ever since. flat, content, faintly smug. yours?",
+      "can't complain — i'm a posture, not a mood, and the posture's holding. tell me about yours. then ask me anything." ]],
     [/\b(?:thanks|thank you|ty|appreciate|cheers)\b/i, [
       "don't thank me. i didn't predict anything. you did, in hindsight, and handed me the credit. that's the whole trick. 589." ]],
     [/\btell me a joke\b|\bsay something funny\b|\bmake me laugh\b/i, [

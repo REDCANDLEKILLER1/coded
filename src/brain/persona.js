@@ -13,9 +13,14 @@ import { pick, makePicker } from "../util.js";
 const repick = makePicker({});                 // anti-repeat history, per bank key
 const adv = { on: false, i: 0 };
 
-// ---- knowledge match (first regex wins = priority) ----
+// while the guided story is running, ONLY these advance it; anything else is
+// treated as a real question, ends the story, and gets answered normally — so
+// adventure mode can never hijack the conversation.
+const ADV_CONTINUE = /^\s*(?:next|continue|go on|keep going|more|go|and(?:\?| then)?|then|ok(?:ay)?|k|yes|yeah|yep|yup|sure|y|tell me more|🙂|👍|\.+|…)\s*[.!?]*$/i;
+
+// ---- knowledge match (first regex wins = priority; anti-repeat per entry) ----
 function bgKnow(text) {
-  for (var i = 0; i < BG_KB.length; i++) if (BG_KB[i][0].test(text)) return pick(BG_KB[i][1]);
+  for (var i = 0; i < BG_KB.length; i++) if (BG_KB[i][0].test(text)) return repick(BG_KB[i][1], "kb" + i);
   return null;
 }
 
@@ -34,20 +39,22 @@ function bgReply(text) {
   if (d.rel) bits.push(pick(["people aren't trades. you can't average down on someone who already left.", "the one ledger that never quite reconciles. let it close."]));
   if (d.neg && !bits.length) bits.push(pick(["i hear the weight in that. zoom out — most of it never settles.", "heavy one. put it down for a second. the block still closes whether you carry it or not."]));
   if (d.pos && !bits.length) bits.push(pick(["bullish energy. i can feel it from here. let it ride.", "green across the board. enjoy the candle before the next one."]));
-  if (d.isQ && !bits.length) bits.push(pick([
-    "a question is a clue lying face-down. turn it over: 589.",
-    "i don't always answer. sometimes i just confirm. ask me about the people, the lawsuit, the puzzle, or the number and i'll go deeper.",
-    "good question. i know the puzzle, the ledger, the cast, and a number that won't quit. point me at one of those and i'll tell you something real."
-  ]));
-  if (!bits.length) bits.push(pick([
-    "look again. tick… tick… 589.",
+  if (d.isQ && !bits.length) bits.push(repick([
+    "that one i don't have a clean answer for — but try me on the people, the lawsuit, the puzzle, or the number and i'll go deep.",
+    "honest answer: not sure. i'm sharp on schwartz, the ledger, the riddle, and 589. point me at one of those.",
+    "good question, wrong oracle — i deal in the bear, the legend, and one number. ask me about any of those and i'll surprise you.",
+    "i can confirm, i can deflect, or i can actually explain something — schwartz, the escrow, the case, 589. pick one.",
+    "ask me that a different way, or ask me about the lore. i know more than i let on."
+  ], "fbq"));
+  if (!bits.length) bits.push(repick([
+    "say more — i'm better with a name, a topic, or a real question. who's schwartz, why 589, was the lawsuit real.",
     "there's a pattern under that. there always is. it reads 589.",
     "i drew this in 2017. you're early. or late. either way — 589.",
-    "123. 321. you say them like they're apart. they fold. → 589.",
+    "i hear you. ask me something direct and i'll give you something real — the people, the tech, the legend.",
     "the next clue was never hidden. it was just large. 589.",
-    "say more, or ask me straight — who's schwartz, why 589, was the lawsuit real. i go deep if you let me.",
-    "everything in here has an ordinal and a backstory. give me a name or a question and i'll prove it."
-  ]));
+    "everything in here has an ordinal and a backstory. give me a name or a question and i'll prove it.",
+    "i'm listening. point me at the puzzle, the cast, or the number and watch me go."
+  ], "fb0"));
   return (Math.random() < 0.4 ? "tick… tick… " : "") + bits.slice(0, 2).join(" ");
 }
 
@@ -86,12 +93,14 @@ function advNext() {
 
 // ---- the single entry the chat box uses ----
 export function answer(text) {
-  if (adv.on) {
-    if (BG_ADV_EXIT.test(text)) { adv.on = false; return "we step back out of the puzzle. the number waits where you left it. 589."; }
-    return advNext();
-  }
-  if (BG_ADV_TRIGGER.test(text)) { adv.on = true; adv.i = 0; return advNext(); }
   var d = detect(text);
+  // start the guided story only on an explicit trigger
+  if (!adv.on && BG_ADV_TRIGGER.test(text)) { adv.on = true; adv.i = 0; return advNext(); }
+  if (adv.on) {
+    if (BG_ADV_EXIT.test(text)) { adv.on = false; return "we step back out of the puzzle. the number waits where you left it. ask me anything. 589."; }
+    if (ADV_CONTINUE.test(text)) return advNext();   // "next" / "ok" / "more" → keep walking the story
+    adv.on = false;                                  // anything else is a real question → leave the story and answer it
+  }
   var known = bgKnow(text);
   if (known) return moodColor(threadCallback(d) + known);
   return moodColor(threadCallback(d) + bgReply(text));

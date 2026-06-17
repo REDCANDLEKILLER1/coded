@@ -8,7 +8,7 @@
 //     cache-first — fetched once, reused — since those change by filename.
 //
 // Bump CACHE_VERSION on any change you want to guarantee invalidates old caches.
-const CACHE_VERSION = "coded-v4";
+const CACHE_VERSION = "coded-v5";
 const CACHE = CACHE_VERSION;
 
 // Best-effort precache of the shell so a cold offline launch still works.

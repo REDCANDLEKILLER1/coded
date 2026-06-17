@@ -124,7 +124,7 @@ export function openHunt({ speak, voice }) {
 
 // ---- the actual game ----
 function run(root, cart, speak, voice, onOver) {
-  let score = 0, level = 1, blocks = 0, step = 0, combo = 0, maxCombo = 0;
+  let score = 0, level = 1, blocks = 0, step = 0, combo = 0, maxCombo = 0, celebratedTo = 1;
   let alive = true, paused = false, raf = null, last = 0;
   const TIME_CAP = 26000;
   let timeLeft = 22000;
@@ -137,21 +137,24 @@ function run(root, cart, speak, voice, onOver) {
 
   const hud = document.createElement("div"); hud.className = "hunt-hud";
   hud.innerHTML =
-    "<div class='hh-top'><div class='hh-target'>FIND <b class='hh-find'>5</b></div><div class='hh-seq'></div><div class='hh-right'><span class='hh-score'>0</span><span class='hh-combo'></span></div></div>" +
+    "<div class='hh-top'><div class='hh-level'>LEVEL <b class='hh-lvl'>1</b></div><div class='hh-scorebox'>SCORE <b class='hh-score'>0</b></div></div>" +
+    "<div class='hh-mid'><div class='hh-target'>FIND <b class='hh-find'>5</b></div><div class='hh-seq'></div><div class='hh-combo'></div></div>" +
     "<div class='hh-timebar'><i></i></div>";
   const grid = document.createElement("div"); grid.className = "hunt-grid";
   const flash = document.createElement("div"); flash.className = "hunt-flash2";
   root.appendChild(hud); root.appendChild(grid); root.appendChild(flash);
 
   const findEl = hud.querySelector(".hh-find"), seqEl = hud.querySelector(".hh-seq");
-  const scoreEl = hud.querySelector(".hh-score"), comboEl = hud.querySelector(".hh-combo");
+  const lvlEl = hud.querySelector(".hh-lvl"), scoreEl = hud.querySelector(".hh-score"), comboEl = hud.querySelector(".hh-combo");
   const bar = hud.querySelector(".hh-timebar"), barFill = hud.querySelector(".hh-timebar i");
 
   function renderSeq() { seqEl.innerHTML = SEQ.map((d, i) => "<span class='" + (i < step ? "done" : i === step ? "now" : "todo") + "'>" + d + "</span>").join(""); }
   function renderHud() {
     findEl.textContent = SEQ[step];
+    lvlEl.textContent = level;
     scoreEl.textContent = score.toLocaleString();
-    comboEl.textContent = combo > 1 ? ("×" + mult() + " · " + combo) : "";
+    comboEl.textContent = combo > 1 ? ("COMBO ×" + mult()) : "";
+    comboEl.classList.toggle("on", combo > 1);
     renderSeq();
     cart.setHud("LVL " + level + " · " + score.toLocaleString());
   }
@@ -192,8 +195,8 @@ function run(root, cart, speak, voice, onOver) {
         score += gain;
         timeLeft = Math.min(TIME_CAP, timeLeft + 2200);
         flashMsg("BLOCK CLOSED  +" + gain.toLocaleString(), "good");
-        if (blocks % 4 === 0) {
-          level++;
+        if (blocks % 4 === 0 && level + 1 > celebratedTo) {
+          level++; celebratedTo = level;        // strictly forward — never re-celebrate a level
           buildBoard();                         // grow the board behind the celebration
           paused = true; last = 0;              // freeze the clock during the big moment
           levelUp(root, { level, line: congrats(level), voice, onDone: () => { paused = false; last = 0; } });
