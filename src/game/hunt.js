@@ -135,6 +135,15 @@ function run(root, cart, speak, voice, onOver) {
   const cols = () => Math.min(4 + Math.floor((level - 1) / 2), 6);
   const mult = () => Math.min(5, 1 + Math.floor(combo / 6));                     // combo multiplier, capped x5
 
+  // ---- distractions, scaling with level (level 1 stays clean) ----
+  const churnOn = () => level >= 2;                                             // digits change/move
+  const churnGap = () => Math.max(820, 2600 - level * 230);                     // how often a churn fires
+  const churnN = () => Math.min(2 + Math.floor(level / 2), 9);                  // how many tiles flip
+  const noiseOn = () => level >= 2;                                             // random color flashes
+  const noiseGap = () => Math.max(380, 1500 - level * 130);
+  const noiseN = () => Math.min(1 + Math.floor(level / 2), 7);
+  let lastChurn = 0, lastNoise = 0;
+
   const hud = document.createElement("div"); hud.className = "hunt-hud";
   hud.innerHTML =
     "<div class='hh-top'><div class='hh-level'>LEVEL <b class='hh-lvl'>1</b></div><div class='hh-scorebox'>SCORE <b class='hh-score'>0</b></div></div>" +
@@ -169,6 +178,8 @@ function run(root, cart, speak, voice, onOver) {
   }
   function buildBoard() {
     grid.style.setProperty("--cols", cols());
+    grid.classList.toggle("hot", level >= 4);
+    grid.classList.toggle("hotter", level >= 7);
     const n = tileCount();
     digits = new Array(n); tiles = new Array(n); grid.innerHTML = "";
     for (let i = 0; i < n; i++) {
@@ -177,6 +188,30 @@ function run(root, cart, speak, voice, onOver) {
       grid.appendChild(t); tiles[i] = t; setTile(i, (Math.random() * 10) | 0);
     }
     ensureTargets();
+  }
+
+  // a few tiles flip to new digits — the number you spotted can change/move
+  function churn() {
+    const n = churnN();
+    for (let k = 0; k < n; k++) {
+      const i = (Math.random() * digits.length) | 0;
+      setTile(i, (Math.random() * 10) | 0);
+      const t = tiles[i];
+      if (t) { t.classList.remove("churn"); void t.offsetWidth; t.classList.add("churn"); setTimeout((function (el) { return function () { if (el) el.classList.remove("churn"); }; })(t), 380); }
+    }
+    ensureTargets();   // always keep the current target findable
+  }
+
+  // random tiles flash a random color to pull the eye (purely visual)
+  function noise() {
+    const n = noiseN();
+    for (let k = 0; k < n; k++) {
+      const i = (Math.random() * tiles.length) | 0;
+      const t = tiles[i]; if (!t) continue;
+      t.style.setProperty("--hue", (Math.random() * 360) | 0);
+      t.classList.add("glow");
+      setTimeout((function (el) { return function () { if (el) el.classList.remove("glow"); }; })(t), 620);
+    }
   }
 
   function tap(i) {
@@ -216,13 +251,15 @@ function run(root, cart, speak, voice, onOver) {
 
   function loop(ts) {
     if (!alive) return;
-    if (paused) { last = ts; raf = requestAnimationFrame(loop); return; }   // clock frozen during level-up
-    if (!last) last = ts;
+    if (paused) { last = lastChurn = lastNoise = ts; raf = requestAnimationFrame(loop); return; }   // freeze clock + distraction timers during level-up
+    if (!last) { last = ts; lastChurn = ts; lastNoise = ts; }
     const dt = Math.min(100, ts - last); last = ts;
     timeLeft -= dt;
     const frac = Math.max(0, Math.min(1, timeLeft / TIME_CAP));
     barFill.style.width = (frac * 100).toFixed(1) + "%";
     bar.classList.toggle("low", timeLeft < 6000);
+    if (churnOn() && ts - lastChurn > churnGap()) { churn(); lastChurn = ts; }
+    if (noiseOn() && ts - lastNoise > noiseGap()) { noise(); lastNoise = ts; }
     if (timeLeft <= 0) { end(); return; }
     raf = requestAnimationFrame(loop);
   }

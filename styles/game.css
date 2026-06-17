@@ -74,6 +74,28 @@
 .htile.good { background: rgba(37,245,154,0.85); color: #02140c; border-color: var(--green); transform: scale(1.06); box-shadow: 0 0 18px rgba(37,245,154,0.6); }
 .htile.bad { background: rgba(255,84,112,0.8); color: #fff; border-color: #ff5470; }
 
+/* distractions */
+.htile.churn { animation: tileChurn .38s ease; }
+@keyframes tileChurn { 0% { transform: rotateX(0) scale(1); } 45% { transform: rotateX(88deg) scale(.9); opacity: .45; } 100% { transform: rotateX(0) scale(1); } }
+.htile.glow {
+  border-color: hsl(var(--hue, 160) 90% 60%);
+  color: hsl(var(--hue, 160) 95% 80%);
+  box-shadow: 0 0 16px hsl(var(--hue, 160) 90% 55% / 0.7), inset 0 0 12px hsl(var(--hue, 160) 90% 55% / 0.3);
+  animation: tileGlow .62s ease;
+}
+@keyframes tileGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.45); } }
+
+/* hue sheen washing over the whole board at high levels */
+.hunt-grid.hot { position: relative; }
+.hunt-grid.hot::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: 10px;
+  mix-blend-mode: screen; opacity: .1;
+  background: linear-gradient(120deg, #ffec3d, #3dffd0, #c03dff, #3dff6e, #ff3d6e, #ffec3d);
+  background-size: 320% 320%; animation: gridHue 6s linear infinite;
+}
+.hunt-grid.hotter::after { opacity: .16; animation-duration: 3.4s; }
+@keyframes gridHue { to { background-position: 320% 0; } }
+
 .hunt-flash2 {
   position: absolute; left: 0; right: 0; top: 38%; text-align: center; pointer-events: none;
   font-family: var(--display); font-size: 34px; color: var(--green); opacity: 0;
@@ -130,7 +152,10 @@
 .hb-score { color: var(--green); font-weight: 800; }
 .hb-empty { color: var(--muted); font: 400 12.5px/1.5 var(--mono); padding: 10px; }
 
-@media (prefers-reduced-motion: reduce) { .hunt-flash2.show { animation: none; } .htile.good { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hunt-flash2.show, .htile.churn, .htile.glow, .hunt-grid.hot::after { animation: none; }
+  .htile.good { transform: none; }
+}
 
 /* ---- level-up celebration (BG pops up + bling) ---- */
 .lvlup {
