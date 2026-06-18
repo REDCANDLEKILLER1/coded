@@ -8,7 +8,7 @@
 //     cache-first — fetched once, reused — since those change by filename.
 //
 // Bump CACHE_VERSION on any change you want to guarantee invalidates old caches.
-const CACHE_VERSION = "coded-v8";
+const CACHE_VERSION = "coded-v9";
 const CACHE = CACHE_VERSION;
 
 // Best-effort precache of the shell so a cold offline launch still works.
@@ -51,8 +51,14 @@ async function cacheFirst(req) {
 }
 
 async function networkFirst(req) {
+  // Bypass the browser HTTP cache for app code (js/css/json) so a fresh open
+  // always pulls the newest build — otherwise a stale HTTP-cached module can
+  // keep an old UI on screen even though the SW is "network-first". Navigations
+  // are left to default fetch (a navigate Request can't take a custom cache
+  // init), and they revalidate anyway.
+  const init = req.mode === "navigate" ? undefined : { cache: "no-store" };
   try {
-    const res = await fetch(req);
+    const res = init ? await fetch(req, init) : await fetch(req);
     if (res && res.ok) { const c = await caches.open(CACHE); c.put(req, res.clone()); }
     return res;
   } catch (err) {
