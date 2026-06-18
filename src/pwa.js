@@ -16,6 +16,16 @@ export function isInstalled() {
     window.navigator.standalone === true;
 }
 
+// iOS Safari never fires beforeinstallprompt — install is manual (Share → Add to
+// Home Screen). Detect iOS (incl. iPadOS, which masquerades as desktop Safari) so
+// the menu can offer step-by-step instructions instead of a dead prompt.
+export function isIOS() {
+  const ua = navigator.userAgent || navigator.vendor || "";
+  if (/iPad|iPhone|iPod/.test(ua)) return true;
+  return navigator.platform === "MacIntel" && (navigator.maxTouchPoints || 0) > 1;
+}
+export function iosInstallAvailable() { return isIOS() && !isInstalled(); }
+
 export async function promptInstall() {
   if (!deferredPrompt) return false;
   const ev = deferredPrompt; deferredPrompt = null;

@@ -2,7 +2,31 @@
 // (sound, voice, mic), the games hub (Part 2), the legend, and about. Built in JS
 // so the markup stays clean. BG narrates the tutorial himself — onboarding as lore.
 import { els } from "./dom.js";
-import { canInstall, promptInstall, isInstalled, onInstallAvailabilityChange } from "../pwa.js";
+import { canInstall, promptInstall, isInstalled, onInstallAvailabilityChange, iosInstallAvailable } from "../pwa.js";
+
+// iOS share glyph (square with an up-arrow) so the instructions match what the
+// user actually sees in Safari's toolbar.
+const SHARE_SVG = "<svg width='15' height='17' viewBox='0 0 16 18' fill='none' stroke='currentColor' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'><path d='M8 11V2'/><path d='M5 5l3-3 3 3'/><path d='M3 8H2v8h12V8h-1'/></svg>";
+
+function showIOSInstall() {
+  const v = document.createElement("div");
+  v.className = "ios-install-veil";
+  v.innerHTML =
+    "<div class='ios-install-card' role='dialog' aria-label='Add to Home Screen'>" +
+      "<div class='ios-install-title'>Add CODED to your Home Screen</div>" +
+      "<ol class='ios-install-steps'>" +
+        "<li>Tap the <b>Share</b> button <span class='ios-share-ico'>" + SHARE_SVG + "</span> in Safari's toolbar.</li>" +
+        "<li>Scroll down and tap <b>“Add to Home Screen”</b>.</li>" +
+        "<li>Tap <b>Add</b> — it installs like a real app.</li>" +
+      "</ol>" +
+      "<div class='ios-install-note'>This only works in <b>Safari</b> on iPhone/iPad. In another browser, open this page in Safari first.</div>" +
+      "<button class='ios-install-ok'>Got it</button>" +
+    "</div>";
+  document.body.appendChild(v);
+  const done = () => v.remove();
+  v.addEventListener("click", (e) => { if (e.target === v) done(); });
+  v.querySelector(".ios-install-ok").addEventListener("click", done);
+}
 
 function rowToggle(label, getState, onToggle) {
   const b = document.createElement("button");
@@ -34,10 +58,15 @@ export function initMenu(actions) {
   panel.appendChild(rowAction("🎮 Games", () => { close(); actions.games(); }, "play"));
   panel.appendChild(rowAction("▶ The Legend", () => { close(); actions.legend(); }, "adventure"));
 
-  // install row — only shown when the browser offers an install prompt
-  const installRow = rowAction("⬇ Install App", async () => { close(); await promptInstall(); refreshInstall(); }, "to your home screen");
+  // install row — shown when the browser offers a prompt (Android/desktop) OR on
+  // iOS, where install is manual and we show step-by-step instructions instead.
+  const installRow = rowAction("⬇ Install App", async () => {
+    close();
+    if (canInstall()) { await promptInstall(); refreshInstall(); }
+    else if (iosInstallAvailable()) { showIOSInstall(); }
+  }, "to your home screen");
   panel.appendChild(installRow);
-  function refreshInstall() { installRow.style.display = (canInstall() && !isInstalled()) ? "" : "none"; }
+  function refreshInstall() { installRow.style.display = (!isInstalled() && (canInstall() || iosInstallAvailable())) ? "" : "none"; }
   refreshInstall();
   onInstallAvailabilityChange(refreshInstall);
 
