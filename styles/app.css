@@ -607,11 +607,14 @@
     border: 1px solid var(--line); border-radius: 14px;
     background: rgba(3,11,8,0.55); padding: 9px 10px;
   }
-  .bg-host.show { display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; }
+  /* flex:0 0 auto — reserve BG's real height so the column never squeezes the
+     host smaller than the bubble (which would spill the text over the number
+     below it). The bubble itself caps + scrolls, so it can't grow unbounded. */
+  .bg-host.show { display: flex; flex-direction: column; flex: 0 0 auto; min-height: 0; }
   .bg-host-row { display: flex; align-items: flex-start; gap: 11px; min-height: 0; }
   .bg-bubble {
     flex: 1 1 auto; align-self: flex-start; min-height: 0;
-    max-height: clamp(110px, 40vh, 380px); overflow-y: auto;   /* grow with the dialog, then scroll */
+    max-height: clamp(92px, 26vh, 240px); overflow-y: auto;   /* grow with the dialog, then scroll */
     background: rgba(4,12,10,0.96); border: 1px solid rgba(37,245,154,0.3);
     border-radius: 14px; border-bottom-left-radius: 4px;
     padding: 10px 13px; color: var(--ink); font-size: 13px; line-height: 1.5;
