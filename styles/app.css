@@ -253,7 +253,7 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     background: rgba(1,5,4,0.72);
-    overflow: hidden;
+    overflow: hidden;           /* scan beams / CAPTURED flash overlay this box */
     display: flex;
     flex-direction: column;     /* BG123 on top, the big number under him */
     position: relative;
@@ -308,13 +308,17 @@
 
   /* ---- uploaded image preview (lives only in the browser) ---- */
   .preview {
-    width: 100%; height: 100%;
-    display: none; align-items: center; justify-content: center;
+    width: 100%; flex: 1 1 auto; min-height: clamp(120px, 22vh, 200px);
+    display: none; align-items: flex-start; justify-content: center;
     padding: 12px; position: relative;
+    overflow-y: auto;           /* a tall screenshot scrolls inside its own box */
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
   .preview.show { display: flex; }
   .preview img {
-    max-width: 100%; max-height: 100%; object-fit: contain;
+    /* full width, natural height — a tall screenshot stays readable and you
+       scroll the preview to read it, instead of it squishing into a sliver */
+    max-width: 100%; height: auto; align-self: flex-start;
     border-radius: 8px; border: 1px solid var(--line);
     box-shadow: 0 0 26px rgba(0,0,0,0.55);
   }
