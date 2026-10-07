@@ -609,7 +609,11 @@
     font-weight: 800; letter-spacing: clamp(3px, 1.4vw, 6px);
     font-size: clamp(16px, 4.2vw, 24px); color: var(--green); cursor: pointer;
     text-shadow: 0 0 12px rgba(37,245,154,0.7), 0 0 30px rgba(37,245,154,0.4);
-    animation: blink 1.5s steps(1) infinite;
+    animation: activatePulse 1.6s ease-in-out infinite;
+  }
+  @keyframes activatePulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .62; transform: scale(.985); }
   }
   @media (prefers-reduced-motion: reduce) {
     .splash-logo, .splash-foot, .start-activate, .orb-ring, .orb-media.orb-fallback::before { animation: none; }
