@@ -584,6 +584,16 @@
   .orb-media img, .orb-media video, .orb-media svg, .orb-media canvas {
     width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%;
   }
+  /* iOS WebKit does not apply object-fit to <video>: the orb asset is a 9:16
+     portrait frame and the bear is its middle band, so relying on cover leaves
+     him small in a sea of black on iPhone. Size the element itself to the
+     frame's aspect and center it instead — identical geometry in every
+     browser, and the parent's overflow clips it to the circle. */
+  .orb-media video {
+    position: absolute; left: 0; top: 50%;
+    width: 100%; height: 177.78%; border-radius: 0;
+    transform: translateY(-50%);
+  }
   /* fallback CSS animation if the asset can't load at all */
   .orb-media.orb-fallback { background: rgba(2,12,8,0.6); }
   .orb-media.orb-fallback::before {
@@ -649,6 +659,13 @@
   .bg-head-win:hover .bg-avatar { transform: scale(1.05); }
   .bg-avatar.talking { box-shadow: 0 8px 26px rgba(0,0,0,0.55), 0 0 22px 3px rgba(37,245,154,0.75); border-color: var(--green); }
   .bg-avatar video, .bg-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* same iOS object-fit-on-video fix as the splash orb — same 9:16 asset:
+     size the element to the frame's aspect and center it vertically */
+  .bg-avatar video {
+    inset: auto; left: 0; top: 50%;
+    width: 100%; height: 177.78%;
+    transform: translateY(-50%);
+  }
   /* always-present fallback face (sits behind the video; shows if it fails) */
   .bg-avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2,12,8,0.85); }
   .bg-avatar-fallback::before {
