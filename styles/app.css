@@ -572,11 +572,22 @@
     display: grid; place-items: center;
     background: #000;
   }
-  .orb-media img, .orb-media video {
+  .orb-media img {
     width: 100%; height: 100%; object-fit: contain; object-position: 50% 50%;
     display: block; border-radius: 50%;
     transform: translateY(-13%) scale(.86);
     transform-origin: 50% 50%;
+  }
+  /* The orb asset (assets/avatar/talking.mp4) is a 9:16 portrait frame and the
+     bear is its middle band. object-fit is applied inconsistently to <video>
+     across browsers — under the old shared contain rule the iPhone rendered
+     him tiny. Size the element itself to the frame's aspect and center it
+     instead: with the box matching the frame, every browser renders the
+     identical picture, and the holder's overflow clips it to the circle. */
+  .orb-media video {
+    position: absolute; left: 0; top: 50%;
+    width: 100%; height: 177.78%; display: block;
+    transform: translateY(-50%);
   }
   .orb-media svg, .orb-media canvas {
     width: 100%; height: 100%; object-fit: contain; display: block; border-radius: 50%;
@@ -653,6 +664,13 @@
   .bg-head-win:hover .bg-avatar { transform: scale(1.05); }
   .bg-avatar.talking { box-shadow: 0 8px 26px rgba(0,0,0,0.55), 0 0 22px 3px rgba(37,245,154,0.75); border-color: var(--green); }
   .bg-avatar video, .bg-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  /* same object-fit-on-video fix as the splash orb — same 9:16 asset:
+     size the element to the frame's aspect and center it vertically */
+  .bg-avatar video {
+    inset: auto; left: 0; top: 50%;
+    width: 100%; height: 177.78%;
+    transform: translateY(-50%);
+  }
   /* always-present fallback face (sits behind the video; shows if it fails) */
   .bg-avatar-fallback { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(2,12,8,0.85); }
   .bg-avatar-fallback::before {
